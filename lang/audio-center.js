@@ -154,7 +154,11 @@
     h+='<button type="button" class="btn brand" id="a8-play">'+(playing&&!paused?'⏸ مکث':(paused?'▶ ادامه':'▶ پخش'))+'</button>';
     h+='<button type="button" class="btn ghost" id="a8-prev">⏮ قبلی</button><button type="button" class="btn ghost" id="a8-next">بعدی ⏭</button><button type="button" class="btn ghost" id="a8-stop">⏹ توقف</button></div>';
     h+='<div class="sub" style="margin-top:10px">جمله '+(t?(index+1)+' از '+queue.length:'۰')+' · فقط صدای انگلیسی پخش می‌شود؛ ترجمه‌ها در محتوای اصلی برنامه باقی می‌مانند.</div></div>';
-    h+='<div class="card" style="padding:14px;margin:12px 0"><div class="row between"><label for="a8-rate">سرعت پخش</label><b id="a8-rate-label">'+Number(cfg.rate).toFixed(2)+'x</b></div><input id="a8-rate" type="range" min="0.65" max="1.2" step="0.05" value="'+cfg.rate+'" style="width:100%">';
+    h+='<div class="card" style="padding:14px;margin:12px 0"><b>سرعت پخش</b><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">';
+    [['slow',0.75,'🐢 کم'],['normal',0.9,'▶ معمولی'],['fast',1.1,'🚀 زیاد']].forEach(function(x){
+      h+='<button type="button" class="btn '+(Math.abs(Number(cfg.rate)-x[1])<0.03?'brand':'ghost')+'" data-a8-speed="'+x[1]+'">'+x[2]+'</button>';
+    });
+    h+='</div><div class="sub" style="margin-top:8px">سرعت انتخاب‌شده: '+(Math.abs(Number(cfg.rate)-0.75)<0.03?'کم':Math.abs(Number(cfg.rate)-1.1)<0.03?'زیاد':'معمولی')+' · '+Number(cfg.rate).toFixed(2)+'x</div>';
     h+='<div class="row" style="gap:14px;flex-wrap:wrap;margin-top:10px"><label><input type="checkbox" id="a8-shuffle" '+(cfg.shuffle?'checked':'')+'> پخش تصادفی</label><label><input type="checkbox" id="a8-custom" '+(cfg.includeCustom?'checked':'')+'> محتوای ذخیره‌شده</label><label><input type="checkbox" id="a8-mistakes" '+(cfg.includeMistakes?'checked':'')+'> مرور اشتباهات</label></div>';
     h+='<div class="row" style="align-items:center;gap:10px;margin-top:12px"><label for="a8-repeat">تکرار</label><select id="a8-repeat"><option value="all" '+(cfg.repeat==='all'?'selected':'')+'>همه فهرست</option><option value="one" '+(cfg.repeat==='one'?'selected':'')+'>همین بخش</option><option value="off" '+(cfg.repeat==='off'?'selected':'')+'>بدون تکرار</option></select></div></div>';
     h+='<h3>فهرست محتوا</h3><div style="display:grid;gap:7px">';
@@ -254,7 +258,14 @@
     (el=document.getElementById('a8-prev')) && (el.onclick=function(){previous();});
     document.querySelectorAll('[data-a8-filter]').forEach(function(b){b.onclick=function(){activeFilter=b.getAttribute('data-a8-filter');renderAudio();};});
     document.querySelectorAll('[data-a8-item]').forEach(function(b){b.onclick=function(){index=Number(b.getAttribute('data-a8-item'))||0;stopSpeechOnly();start();renderAudio();};});
-    (el=document.getElementById('a8-rate')) && (el.oninput=function(){cfg.rate=Number(this.value);saveCfg();var lab=document.getElementById('a8-rate-label');if(lab)lab.textContent=cfg.rate.toFixed(2)+'x';});
+    document.querySelectorAll('[data-a8-speed]').forEach(function(b){b.onclick=function(){
+      cfg.rate=Number(b.getAttribute('data-a8-speed'));saveCfg();
+      document.querySelectorAll('[data-a8-speed]').forEach(function(x){
+        var selected=Math.abs(Number(x.getAttribute('data-a8-speed'))-cfg.rate)<0.03;
+        x.classList.toggle('brand',selected);x.classList.toggle('ghost',!selected);
+      });
+      var card=b.closest('.card');if(card){var status=card.querySelector('.sub');if(status)status.textContent='سرعت انتخاب‌شده: '+(cfg.rate<0.8?'کم':cfg.rate>1?'زیاد':'معمولی')+' · '+cfg.rate.toFixed(2)+'x';}
+    };});
     (el=document.getElementById('a8-shuffle')) && (el.onchange=function(){cfg.shuffle=this.checked;saveCfg();queueBuilt=false;renderAudio();});
     (el=document.getElementById('a8-custom')) && (el.onchange=function(){cfg.includeCustom=this.checked;saveCfg();queueBuilt=false;renderAudio();});
     (el=document.getElementById('a8-mistakes')) && (el.onchange=function(){cfg.includeMistakes=this.checked;saveCfg();queueBuilt=false;renderAudio();});
