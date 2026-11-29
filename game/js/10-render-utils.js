@@ -16,7 +16,19 @@ function drawProjectiles() {
     X.fillStyle = gr; X.beginPath(); X.arc(p.x, p.y, 11, 0, TAU); X.fill();
     X.globalCompositeOperation = 'source-over';
     switch (p.type) {
-      case 'enemy_bullet': case 'gun':
+      case 'enemy_bullet':
+        if (p.kianWave) {
+          X.save(); X.translate(p.x, p.y); X.scale(sign(p.vx) || 1, 1);
+          X.strokeStyle = 'rgba(190,215,232,0.9)'; X.lineWidth = 3; X.lineCap = 'round';
+          X.beginPath(); X.moveTo(-10, 0); X.quadraticCurveTo(0, -9, 12, 0); X.stroke();
+          X.strokeStyle = '#fff'; X.lineWidth = 1.1; X.beginPath(); X.moveTo(-5, 1); X.lineTo(10, 1); X.stroke();
+          X.restore();
+        } else {
+          limb(p.x - p.vx * 1.6, p.y - p.vy * 1.6, p.x, p.y, 3, col);
+          limb(p.x - p.vx * 0.8, p.y - p.vy * 0.8, p.x, p.y, 1.4, '#fff');
+        }
+        break;
+      case 'gun':
         limb(p.x - p.vx * 1.6, p.y - p.vy * 1.6, p.x, p.y, 3, col); limb(p.x - p.vx * 0.8, p.y - p.vy * 0.8, p.x, p.y, 1.4, '#fff'); break;
       case 'sed': {
         const a = Math.atan2(p.vy, p.vx);

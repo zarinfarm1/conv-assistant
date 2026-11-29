@@ -147,7 +147,7 @@ const LEVELS = [
       {t:'clock',id:'L5C2',x:740,y:320},
     ],
     enemies:[
-      {x:560,y:GROUND-60,min:220,max:740,hp:40,drop:null,boss:true,kian:true,shoots:true}
+      {x:560,y:GROUND-60,min:220,max:740,hp:40,drop:null,boss:true,kian:true}
     ],
     boss:true
   }

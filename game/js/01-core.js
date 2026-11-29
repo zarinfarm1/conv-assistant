@@ -195,7 +195,7 @@ function snap() {
     pon:P.onGround, php:P.hp, pw:P.weapon, pinv:{...P.inv},
     pkian:P.kianCd || 0, pkhand:P.khandCd || 0, pperfect:P.perfectT || 0, previved:!!P.revivedThisLevel,
     pslow:P.slowT || 0, pdhold:P.dashHoldT || 0,
-    en:enemies.map(e => ({x:e.x, state:e.state, st:e.st, hp:e.hp, f:e.f, vx:e.vx, dropped:e.dropped, phase2:e.phase2, shootCd:e.shootCd, phase3:e.phase3, stompCd:e.stompCd, swCd:e.swCd, waveN:e.waveN, rebirths:e.rebirths, pcd:e.pcd, pn:e.pn, y:e.y, bt:e.bt, shieldHits:e.shieldHits, shieldBroken:e.shieldBroken, turnT:e.turnT, bx:e.bx, tx:e.tx, ty:e.ty})),
+    en:enemies.map(e => ({x:e.x, state:e.state, st:e.st, hp:e.hp, f:e.f, vx:e.vx, dropped:e.dropped, phase2:e.phase2, shootCd:e.shootCd, phase3:e.phase3, stompCd:e.stompCd, swCd:e.swCd, waveN:e.waveN, rebirths:e.rebirths, pcd:e.pcd, pn:e.pn, y:e.y, bt:e.bt, shieldHits:e.shieldHits, shieldBroken:e.shieldBroken, turnT:e.turnT, waveCd:e.waveCd, heavyNext:e.heavyNext, hitDone:e.hitDone, bx:e.bx, tx:e.tx, ty:e.ty})),
     it:items.map(i => ({...i})), kc:hasCard, dr:doorOpen, gt:gameTime, kl:kills, cx:camX
   };
 }

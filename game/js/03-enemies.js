@@ -173,6 +173,7 @@ function updateEnemy(e) {
     spawnImpactRing(eCx(e), eCy(e), '#ff5a2a', 80, '255,90,42');
     say('حالا وقتشه ببینی کی هستی.', 120);
   }
+  if (e.kian) { updateKian(e); return; }
   switch (e.state) {
     case 'patrol':
       e.x += e.vx * speed; e.walkT += 0.3;
@@ -254,6 +255,87 @@ function updateEnemy(e) {
       break;
   }
 }
+function updateKian(e) {
+  const dx = (P.x + 9) - eCx(e), dist = Math.abs(dx);
+  const dy = Math.abs((P.y + 15) - (e.y + 30));
+  const sameLevel = dy < 58;
+  e.f = sign(dx) || e.f;
+  if (e.waveCd > 0) e.waveCd--;
+  if (e.state === 'patrol') {
+    e.walkT += 0.12;
+    if (!P.dying && dist < 310 && sameLevel) { e.state = 'kianAssess'; e.st = 30; }
+    return;
+  }
+  if (e.state === 'stun') {
+    e.x += e.vx; e.vx *= 0.82; e.st--;
+    if (e.st <= 0) { e.state = 'kianChoose'; e.st = 18; }
+    return;
+  }
+  if (e.state === 'kianAssess') {
+    e.st--;
+    if (e.st <= 0) e.state = 'kianChoose';
+    return;
+  }
+  if (e.state === 'kianChoose') {
+    if (P.dying) return;
+    if (e.phase2 && dist > 105 && dist < 300 && e.waveCd <= 0) {
+      e.state = 'kianWaveWindup'; e.st = 36; e.waveCd = 170;
+      return;
+    }
+    if (dist > 105 || !sameLevel) {
+      e.x = clamp(e.x + e.f * (e.phase2 ? 1.45 : 0.95), e.min - 20, e.max + 20);
+      e.walkT += 0.18;
+      return;
+    }
+    if (e.heavyNext) { e.state = 'kianHeavyWindup'; e.st = 40; }
+    else { e.state = 'kianSlashWindup'; e.st = 23; }
+    e.heavyNext = !e.heavyNext;
+    e.hitDone = false;
+    return;
+  }
+  if (e.state === 'kianSlashWindup' || e.state === 'kianHeavyWindup' || e.state === 'kianWaveWindup') {
+    e.st--;
+    if (e.state === 'kianSlashWindup' && e.st <= 0) { e.state = 'kianSlash'; e.st = 10; e.hitDone = false; }
+    else if (e.state === 'kianHeavyWindup' && e.st <= 0) { e.state = 'kianHeavy'; e.st = 13; e.hitDone = false; }
+    else if (e.state === 'kianWaveWindup' && e.st <= 0) {
+      projectiles.push({
+        x:eCx(e) + e.f * 20, y:e.y + 30, vx:e.f * 6.8, vy:0,
+        type:'enemy_bullet', life:52, dmg:1, kill:false, friendly:false,
+        col:'#a9c5dc', lc:'169,197,220', tr:[], rot:0, kianWave:true
+      });
+      spawnParticles(eCx(e) + e.f * 22, e.y + 30, 'light', 10);
+      e.state = 'kianRecover'; e.st = 34;
+    }
+    return;
+  }
+  if (e.state === 'kianSlash') {
+    e.st--;
+    if (e.st === 5 && !e.hitDone) {
+      e.hitDone = true;
+      if (dist < 88 && dy < 52 && dx * e.f > 0) damagePlayer(1);
+      spawnParticles(eCx(e) + e.f * 25, e.y + 28, 'spark', 7, e.f);
+    }
+    if (e.st <= 0) { e.state = 'kianRecover'; e.st = e.phase2 ? 18 : 30; }
+    return;
+  }
+  if (e.state === 'kianHeavy') {
+    e.st--;
+    if (e.st === 7 && !e.hitDone) {
+      e.hitDone = true;
+      if (dist < 102 && dy < 58 && dx * e.f > 0) damagePlayer(1);
+      spawnImpactRing(eCx(e) + e.f * 24, GROUND - 4, '#b6c7d6', 34, '182,199,214');
+      addShake(4, 12);
+    }
+    if (e.st <= 0) { e.state = 'kianRecover'; e.st = e.phase2 ? 22 : 36; }
+    return;
+  }
+  if (e.state === 'kianRecover') {
+    e.st--;
+    if (e.st <= 0) e.state = 'kianChoose';
+    return;
+  }
+}
+
 function updateProjectiles() {
   const L = LEVELS[levelIdx];
   const solidsP = L.plat.map(r => ({x:r[0], y:r[1], w:r[2], h:r[3]}));
@@ -714,11 +796,113 @@ function cineEnter(c, b) {
   if (c.ph) { if (b.fx === 'shrink') c.ph.mode = 'shrink'; if (b.fx === 'land') { c.ph.mode = 'fly'; c.reachT = 1; } if (b.fx === 'pet') c.ph.mode = 'sit'; if (b.fx === 'fade') c.ph.mode = 'fade'; }
 }
  
+function drawKianEnemy(e) {
+  const down = isDown(e), moving = e.state === 'patrol' || e.state === 'kianChoose' || e.state === 'kianAssess';
+  const sw = moving ? Math.sin(e.walkT) : 0;
+  const flashW = e.flash > 0 && e.flash % 4 < 2;
+  const C = c => flashW ? '#fff' : c;
+  const windSlash = e.state === 'kianSlashWindup', windHeavy = e.state === 'kianHeavyWindup';
+  const slash = e.state === 'kianSlash', heavy = e.state === 'kianHeavy';
+  const wave = e.state === 'kianWaveWindup';
+  const idle = Math.sin(anim * 0.035 + e.x) * 0.35;
+  const EW = eW(e), EH = eH(e);
+  if (!down) {
+    X.fillStyle = 'rgba(0,0,0,0.5)'; X.beginPath();
+    X.ellipse(e.x + EW/2, e.y + EH + 1, 25, 6, 0, 0, TAU); X.fill();
+  }
+  X.save();
+  if (down) {
+    X.translate(e.x + EW/2, e.y + EH + 2); X.rotate(-e.f * 1.45);
+    X.translate(-EW/2, -EH);
+  } else {
+    X.translate(e.x + EW/2, e.y); X.scale(e.f, 1); X.translate(-EW/2, 0);
+  }
+  X.scale(2, 2);
+  if (!down) X.translate(0, idle);
+  X.fillStyle = C('#11131a'); X.beginPath();
+  X.moveTo(5, 8); X.lineTo(17, 8); X.lineTo(20, 23);
+  X.lineTo(18, 29); X.lineTo(14, 27); X.lineTo(10, 30);
+  X.lineTo(7, 27); X.lineTo(2, 29); X.lineTo(3, 17); X.closePath(); X.fill();
+  X.strokeStyle = C('#343944'); X.lineWidth = 0.8; X.beginPath();
+  X.moveTo(4, 18); X.lineTo(7, 27); X.moveTo(17, 18); X.lineTo(14, 27); X.stroke();
+  limb(7, 22, 6 + sw * 1.5, 29, 4.4, C('#090a0f'));
+  limb(15, 22, 16 - sw * 1.5, 29, 4.4, C('#0b0c12'));
+  X.fillStyle = C('#050609'); X.fillRect(3, 28, 7, 2); X.fillRect(13, 28, 7, 2);
+  X.fillStyle = C('#292f3a'); X.beginPath();
+  X.moveTo(5, 8); X.lineTo(11, 6); X.lineTo(18, 9);
+  X.lineTo(17, 20); X.lineTo(11, 23); X.lineTo(5, 19); X.closePath(); X.fill();
+  X.strokeStyle = C('#68717c'); X.lineWidth = 0.65; X.stroke();
+  X.strokeStyle = C('#74443d'); X.lineWidth = 1.2; X.beginPath();
+  X.moveTo(5, 11); X.lineTo(16, 19); X.moveTo(8, 20); X.lineTo(17, 12); X.stroke();
+  X.fillStyle = C('#6e3932'); X.fillRect(10.5, 18, 1.2, 8);
+  X.fillStyle = C('#3b414b'); X.beginPath();
+  X.moveTo(3, 9); X.lineTo(5, 5); X.lineTo(10, 7); X.lineTo(9, 12); X.lineTo(4, 13); X.closePath(); X.fill();
+  X.strokeStyle = C('#77808b'); X.lineWidth = 0.7; X.stroke();
+  X.fillStyle = C('#171920'); X.beginPath();
+  X.moveTo(4, 10); X.lineTo(1, 13); X.lineTo(0, 25); X.lineTo(4, 27); X.lineTo(6, 16); X.closePath(); X.fill();
+  let hx = 19, hy = 18, tipX = 27, tipY = 4;
+  if (windSlash) { hx = 18; hy = 12; tipX = 25; tipY = -8; }
+  else if (slash) { hx = 22; hy = 16; tipX = 31; tipY = 9; }
+  else if (windHeavy) { hx = 17; hy = 11; tipX = 10; tipY = -10; }
+  else if (heavy) { hx = 22; hy = 19; tipX = 27; tipY = 29; }
+  else if (wave) { hx = 20; hy = 13; tipX = 29; tipY = -2; }
+  limb(16, 11, hx, hy, 3.8, C('#171922'));
+  X.strokeStyle = C('#5a4636'); X.lineWidth = 2.5; X.beginPath();
+  X.moveTo(hx - 2, hy); X.lineTo(hx + 2, hy - 1); X.stroke();
+  X.strokeStyle = C('#b9c5d0'); X.lineWidth = 2.1; X.lineCap = 'round';
+  X.beginPath(); X.moveTo(hx, hy); X.lineTo(tipX, tipY); X.stroke();
+  X.strokeStyle = C('#e0e5e8'); X.lineWidth = 0.7; X.beginPath();
+  X.moveTo(hx + 1, hy - 1); X.lineTo(tipX, tipY); X.stroke();
+  X.strokeStyle = C('#7d8791'); X.lineWidth = 2.8; X.beginPath();
+  X.moveTo(hx - 2.5, hy - 1); X.lineTo(hx + 2.5, hy + 1); X.stroke();
+  X.fillStyle = C('#b7a58e'); X.beginPath(); X.arc(11, 3, 7.6, 0, TAU); X.fill();
+  X.fillStyle = C('#777b80'); X.beginPath();
+  X.moveTo(4, 1); X.quadraticCurveTo(4, -7, 11, -6);
+  X.quadraticCurveTo(18, -7, 18, 1); X.lineTo(15, -1);
+  X.lineTo(13, -4); X.lineTo(10, -1); X.lineTo(7, -3); X.closePath(); X.fill();
+  X.fillStyle = C('#51483f'); X.beginPath(); X.arc(11, 7, 5.2, 0.15, Math.PI - 0.15); X.fill();
+  if (!down) {
+    X.strokeStyle = C('#66554b'); X.lineWidth = 0.8; X.beginPath();
+    X.moveTo(6, 2); X.lineTo(10, 1.4); X.moveTo(12, 1.4); X.lineTo(16, 2); X.stroke();
+    X.fillStyle = C('#29272a'); X.fillRect(7.2, 2.7, 2.6, 0.8); X.fillRect(12.2, 2.7, 2.6, 0.8);
+    X.fillStyle = C('#d4c7b4'); X.fillRect(8.1, 2.7, 0.8, 0.7); X.fillRect(13.1, 2.7, 0.8, 0.7);
+    X.strokeStyle = C('#8a6c5b'); X.lineWidth = 0.6; X.beginPath();
+    X.moveTo(6, 4.5); X.lineTo(9, 5.2); X.moveTo(13, 5.2); X.lineTo(16, 4.5);
+    X.moveTo(11, 3); X.lineTo(10.5, 5.5); X.moveTo(7, 7); X.lineTo(9, 8); X.moveTo(13, 8); X.lineTo(15, 7); X.stroke();
+    X.strokeStyle = C('#8a3a32'); X.lineWidth = 0.8; X.beginPath(); X.moveTo(16, -1); X.lineTo(14, 3); X.stroke();
+  } else {
+    X.strokeStyle = C('#51483f'); X.lineWidth = 0.9; X.beginPath();
+    X.moveTo(7, 3); X.lineTo(10, 3); X.moveTo(12, 3); X.lineTo(15, 3); X.stroke();
+    X.strokeStyle = C('#66554b'); X.beginPath(); X.moveTo(9, 7); X.lineTo(13, 7); X.stroke();
+  }
+  if (e.phase2 && !down) {
+    X.strokeStyle = 'rgba(169,197,220,0.6)'; X.lineWidth = 0.7;
+    X.beginPath(); X.arc(11, 15, 14 + Math.sin(anim * 0.12) * 1.5, -1.2, 1.2); X.stroke();
+  }
+  if ((windSlash || windHeavy || wave) && !down) {
+    const a = 0.28 + 0.22 * Math.sin(anim * 0.35);
+    X.strokeStyle = `rgba(185,205,220,${a})`; X.lineWidth = 1.3;
+    X.beginPath(); X.arc(11, 14, windHeavy ? 17 : 13, -1.1, 0.9); X.stroke();
+  }
+  X.restore();
+  if (e.hp > 0 && !down) {
+    const bx = e.x - 18, by = e.y - 17;
+    X.fillStyle = 'rgba(0,0,0,0.75)'; X.fillRect(bx - 1, by - 1, 82, 6);
+    X.fillStyle = e.phase2 ? '#b6c7d6' : '#9a6b5e';
+    X.fillRect(bx, by, 80 * clamp(e.hp / e.maxHp, 0, 1), 4);
+  }
+  if (!down && (windSlash || windHeavy || wave)) {
+    X.font = 'bold 16px Vazirmatn'; X.textAlign = 'center';
+    X.fillStyle = 'rgba(190,210,225,0.9)'; X.fillText('!', e.x + EW/2, e.y - 25);
+  }
+}
+
 function drawEnemyRaw(e) {
   if (e.dog) { drawDogEnemy(e); return; }
   if (e.fly) { drawBird(e); return; }
   if (e.khand) { drawKhand(e); return; }
   if (e.phoenix) { drawPhoenix(e); return; }
+  if (e.kian) { drawKianEnemy(e); return; }
   const sz = e.boss ? 2 : 1, EW = 22 * sz, EH = 30 * sz;
   if (e.x + EW < camX - 100 || e.x > camX + W + 100) return;
   const dead = e.state === 'dead', ko = e.state === 'ko', down = dead || ko;

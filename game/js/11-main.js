@@ -27,7 +27,7 @@ P = {x:L.start[0], y:L.start[1], vx:0, vy:0, f:1, onGround:false, hp:maxHp(), we
     x:e.x, y:e.y, vx:1, f:1, hp:Math.max(1, Math.ceil(((e.boss || e.fly) ? e.hp : e.hp * 1.5) * (easy() ? 0.8 : 1) * assistK())), maxHp:Math.max(1, Math.ceil(((e.boss || e.fly) ? e.hp : e.hp * 1.5) * (easy() ? 0.8 : 1) * assistK())), min:e.min, max:e.max,
     state:'patrol', st:0, drop:e.drop, dropped:false, flash:0,
     shoots:!!e.shoots, shootCd: rnd(60, 140), boss:!!e.boss, human:!!e.human, kian:!!e.kian, khand:!!e.khand, dog:!!e.dog, lunger:!!e.lunger, slower:!!e.slower, phoenix:!!e.phoenix, elite:!!(e.kian || e.khand), phase2:false, walkT:rnd(0, 6), laughT:0,
-    fly:!!e.fly, shield:!!e.shield, phantom:!!e.phantom, baseY:e.y, bt:rnd(70, 160), shieldHits:0, shieldBroken:false, turnT:0
+    fly:!!e.fly, shield:!!e.shield, phantom:!!e.phantom, baseY:e.y, bt:rnd(70, 160), shieldHits:0, shieldBroken:false, turnT:0, waveCd:e.kian ? rnd(70, 110) : 0, heavyNext:false, hitDone:false
   }));
   projectiles = []; particles = []; marks = []; afterimages = [];
   hasCard = false; doorOpen = false; gameTime = 0;
