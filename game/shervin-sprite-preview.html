@@ -14,7 +14,7 @@ button.active{border-color:#b35b60;background:#43272b}.frames{display:grid;grid-
 label{display:flex;align-items:center;gap:8px;color:#bbb}@media(max-width:700px){body{padding:12px}.frames{grid-template-columns:repeat(3,1fr)}}
 </style></head><body><main>
 <h1>پیش‌نمایش فنی Sprite شروین — نسخهٔ ۲</h1>
-<p>پنج فریم از تصویر مرجع تأییدشده برش خورده‌اند. پس‌زمینهٔ مشکی به شفافیت تبدیل می‌شود؛ اندازهٔ فریم‌ها و نسبت تصویر حفظ می‌شود. این صفحه برای بازبینی انیمیشن و خروجی گرفتن از Sprite Sheet است.</p>
+<p>شش فریم از تصویر مرجع تأییدشده برش خورده‌اند. پس‌زمینهٔ مشکی به شفافیت تبدیل می‌شود؛ اندازهٔ فریم‌ها و نسبت تصویر حفظ می‌شود. این صفحه برای بازبینی انیمیشن و خروجی گرفتن از Sprite Sheet است.</p>
 <section class="stage"><canvas id="preview-stage" width="1000" height="520"></canvas>
 <div class="controls"><button id="play" class="active">توقف انیمیشن</button>
 <label>سرعت <input id="speed" type="range" min="4" max="14" value="8"><span id="speed-label">۸ FPS</span></label>
@@ -30,7 +30,7 @@ if(!window.ShervinSprite.ready)return;const frame=selected>=0?selected:seq[seqPo
 ctx.fillStyle='#e7e2dc';ctx.font='16px Tahoma';ctx.textAlign='center';ctx.fillText(window.ShervinSprite.labels[frame],500,455);}
 function loop(t){if(running&&selected<0&&t-last>=1000/Number(speed.value)){last=t;seqPos=(seqPos+1)%seq.length;}drawStage();requestAnimationFrame(loop);}
 window.addEventListener('shervin-sprite-error',e=>{status.textContent='خطا در بارگذاری تصویر مرجع؛ آدرس: '+e.detail;status.style.color='#ff9a9a';});
-window.addEventListener('shervin-sprite-ready',()=>{status.textContent='آماده: ۶ فریم برش‌خورده، پس‌زمینهٔ شفاف، نسبت ابعاد حفظ شده است.';
+window.addEventListener('shervin-sprite-ready',()=>{status.textContent='آماده: ۶ فریم برش‌خورده از مرجع ۳×۲، پس‌زمینهٔ شفاف، نسبت ابعاد حفظ شده است.';
 window.ShervinSprite.frames.forEach((f,i)=>{const card=document.createElement('button');card.className='frame';const c=document.createElement('canvas');c.width=180;c.height=180;
 const cc=c.getContext('2d');cc.fillStyle='#202128';cc.fillRect(0,0,180,180);window.ShervinSprite.draw(cc,i,90,160,142,1);
 const small=document.createElement('small');small.textContent=(i+1)+'. '+f.label;card.append(c,small);card.addEventListener('click',()=>{selected=selected===i?-1:i;framesEl.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('active',selected===j));});framesEl.append(card);});loop(0);});
