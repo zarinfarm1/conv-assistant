@@ -7,14 +7,14 @@ body{margin:0;padding:24px;background:radial-gradient(ellipse at 50% 0,#20212a,#
 h1{font-size:24px;margin:0 0 8px}p{color:#aaa;line-height:1.8;margin:0 0 18px}.stage{border:1px solid #34343b;border-radius:16px;overflow:hidden;background:#101116}
 canvas{display:block;width:100%;height:auto}.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px}
 button{background:#24252d;color:#eee;border:1px solid #454650;border-radius:9px;padding:10px 14px;cursor:pointer}
-button.active{border-color:#b35b60;background:#43272b}.frames{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:16px}
+button.active{border-color:#b35b60;background:#43272b}.frames{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:16px}
 .frame{border:1px solid #363740;border-radius:12px;padding:8px;background:#15161c;cursor:pointer;text-align:center}
 .frame canvas{width:100%;aspect-ratio:1;background-color:#202128;background-image:linear-gradient(45deg,#292a32 25%,transparent 25%),linear-gradient(-45deg,#292a32 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#292a32 75%),linear-gradient(-45deg,transparent 75%,#292a32 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
 .frame small{display:block;margin-top:6px;color:#c9c9ce}.status{color:#bcbcc4;font-size:13px;margin:12px 0}input{accent-color:#b35b60}
 label{display:flex;align-items:center;gap:8px;color:#bbb}@media(max-width:700px){body{padding:12px}.frames{grid-template-columns:repeat(3,1fr)}}
 </style></head><body><main>
 <h1>پیش‌نمایش فنی Sprite شروین — نسخهٔ ۲</h1>
-<p>شش فریم از تصویر مرجع تأییدشده برش خورده‌اند. پس‌زمینهٔ مشکی به شفافیت تبدیل می‌شود؛ اندازهٔ فریم‌ها و نسبت تصویر حفظ می‌شود. این صفحه برای بازبینی انیمیشن و خروجی گرفتن از Sprite Sheet است.</p>
+<p>پنج فریم از تصویر مرجع تأییدشده برش خورده‌اند. پس‌زمینهٔ مشکی به شفافیت تبدیل می‌شود؛ اندازهٔ فریم‌ها و نسبت تصویر حفظ می‌شود. این صفحه برای بازبینی انیمیشن و خروجی گرفتن از Sprite Sheet است.</p>
 <section class="stage"><canvas id="preview-stage" width="1000" height="520"></canvas>
 <div class="controls"><button id="play" class="active">توقف انیمیشن</button>
 <label>سرعت <input id="speed" type="range" min="4" max="14" value="8"><span id="speed-label">۸ FPS</span></label>
@@ -22,7 +22,7 @@ label{display:flex;align-items:center;gap:8px;color:#bbb}@media(max-width:700px)
 <div id="status" class="status">در حال بارگذاری مرجع تصویری…</div><div id="frames" class="frames"></div></main>
 <script src="js/12-shervin-sprite.js"></script><script>
 (()=>{const canvas=document.getElementById('preview-stage'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),framesEl=document.getElementById('frames'),play=document.getElementById('play'),speed=document.getElementById('speed');
-let running=true,checker=true,selected=-1,last=0,seqPos=0;const seq=[0,1,2,4,2,1,5];
+let running=true,checker=true,selected=-1,last=0,seqPos=0;const seq=[0,1,2,3,4,2,1];
 function drawStage(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle=checker?'#111218':'#050507';ctx.fillRect(0,0,canvas.width,canvas.height);
 if(checker){ctx.fillStyle='#191a21';for(let y=0;y<520;y+=32)for(let x=0;x<1000;x+=32)if((x/32+y/32)%2===0)ctx.fillRect(x,y,32,32);}
 ctx.strokeStyle='rgba(190,190,205,.12)';ctx.beginPath();ctx.moveTo(0,405);ctx.lineTo(1000,405);ctx.stroke();
