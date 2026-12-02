@@ -59,8 +59,9 @@
     return response.text();
   }).then(base64=>{
     const clean=base64.replace(/\s/g,'');
-    if(!clean.startsWith('/9j/'))throw new Error('Invalid JPEG base64 atlas data');
-    source.src='data:image/jpeg;base64,'+clean;
+    const mime=clean.startsWith('iVBORw0KGgo')?'image/png':clean.startsWith('/9j/')?'image/jpeg':null;
+    if(!mime)throw new Error('Invalid PNG/JPEG base64 atlas data');
+    source.src='data:'+mime+';base64,'+clean;
   }).catch(e=>{error=e;console.error('Shervin atlas data fetch failed:',e);window.dispatchEvent(new CustomEvent('shervin-sprite-error',{detail:e.message}));});
   function draw(ctx,index,cx,baseline,height,flip=1,alpha=1){
     if(!ready)return false;
