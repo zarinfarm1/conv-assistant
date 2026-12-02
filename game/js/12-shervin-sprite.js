@@ -42,7 +42,7 @@
     if(!response.ok)throw new Error('HTTP '+response.status+' while loading '+ATLAS_TEXT);
     return response.text();
   }).then(base64=>{
-    const clean=base64.replace(/\\s/g,'');
+    const clean=base64.replace(/\s/g,'');
     if(!clean.startsWith('/9j/'))throw new Error('Invalid JPEG base64 atlas data');
     source.src='data:image/jpeg;base64,'+clean;
   }).catch(e=>{
