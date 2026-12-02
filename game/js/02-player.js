@@ -332,7 +332,7 @@ function hoodHead(hy, o) {
   X.fillStyle = '#8a2e22'; X.beginPath(); X.ellipse(3.6, hy + 5.6, 6.2, 2.7, 0.08, 0, TAU); X.fill();
   X.strokeStyle = 'rgba(255,200,180,0.18)'; X.lineWidth = 0.6; X.beginPath(); X.moveTo(-0.6, hy + 4.4); X.quadraticCurveTo(3.6, hy + 3.7, 8.4, hy + 4.6); X.stroke();
 }
-function drawHero() {
+function drawHeroVector() {
   const f = P.f, run = Math.abs(P.vx) > 0.5 && P.onGround, air = !P.onGround;
   const sw = run ? Math.sin(P.walkT * 1.4) : 0;
   const bob = run ? Math.abs(Math.sin(P.walkT * 1.4)) * 1.6 : Math.sin(anim * 0.05) * 0.5;
