@@ -32,7 +32,7 @@
   }
   function build(){
     try{RECTS.forEach((r,i)=>frames.push(trimFrame(r,i)));ready=true;window.dispatchEvent(new CustomEvent('shervin-sprite-ready'));}
-    catch(e){error=e;console.error('Shervin sprite preparation failed:',e);}
+    catch(e){error=e;console.error('Shervin sprite preparation failed:',e);window.dispatchEvent(new CustomEvent('shervin-sprite-error',{detail:e.message}));}
   }
   // Request CORS approval before assigning src so canvas pixel reads remain origin-clean.
   source.crossOrigin='anonymous';
