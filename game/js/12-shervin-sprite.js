@@ -1,7 +1,8 @@
 'use strict';
 /* Shervin v2 sprite pipeline: six cells from the approved 3x2 reference atlas. */
 (() => {
-  const SOURCE='Screenshot_20261201_235923_ChatGPT.jpg';
+  // Resolve the atlas relative to this script, not the hosting page URL.
+  const SOURCE=new URL('../Screenshot_20261201_235923_ChatGPT.jpg',document.currentScript.src).href;
   const RECTS=[
     {x:23,y:27,w:342,h:340},{x:369,y:27,w:342,h:340},{x:715,y:27,w:342,h:340},
     {x:23,y:373,w:342,h:340},{x:369,y:373,w:342,h:340},{x:715,y:373,w:342,h:340}
@@ -33,7 +34,7 @@
     try{RECTS.forEach((r,i)=>frames.push(trimFrame(r,i)));ready=true;window.dispatchEvent(new CustomEvent('shervin-sprite-ready'));}
     catch(e){error=e;console.error('Shervin sprite preparation failed:',e);}
   }
-  source.onload=build;source.onerror=()=>{error=new Error('مرجع تصویری شروین بارگذاری نشد');console.error(error);};source.src=SOURCE;
+  source.onload=build;source.onerror=()=>{error=new Error('مرجع تصویری شروین بارگذاری نشد: '+SOURCE);console.error(error);window.dispatchEvent(new CustomEvent('shervin-sprite-error',{detail:error.message}));};source.src=SOURCE;
   function draw(ctx,index,cx,baseline,height,flip=1,alpha=1){
     if(!ready)return false;
     const f=frames[Math.max(0,Math.min(frames.length-1,index|0))],w=height*f.width/f.height;
