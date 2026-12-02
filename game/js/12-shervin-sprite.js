@@ -2,7 +2,7 @@
 /* Shervin v2 sprite pipeline: six cells from the approved 3x2 reference atlas. */
 (() => {
   // Resolve the atlas relative to this script, not the hosting page URL.
-  const SOURCE=new URL('../Screenshot_20261201_235923_ChatGPT.jpg',document.currentScript.src).href;
+  const ATLAS_TEXT=new URL('../assets/shervin-atlas.jpg.b64',document.currentScript.src).href;
   const RECTS=[
     {x:23,y:27,w:342,h:340},{x:369,y:27,w:342,h:340},{x:715,y:27,w:342,h:340},
     {x:23,y:373,w:342,h:340},{x:369,y:373,w:342,h:340},{x:715,y:373,w:342,h:340}
@@ -34,11 +34,21 @@
     try{RECTS.forEach((r,i)=>frames.push(trimFrame(r,i)));ready=true;window.dispatchEvent(new CustomEvent('shervin-sprite-ready'));}
     catch(e){error=e;console.error('Shervin sprite preparation failed:',e);window.dispatchEvent(new CustomEvent('shervin-sprite-error',{detail:e.message}));}
   }
-  // Request CORS approval before assigning src so canvas pixel reads remain origin-clean.
-  source.crossOrigin='anonymous';
+  // Fetch the atlas as same-origin text, then decode it as a data URL.
+  // This avoids cross-origin redirects tainting the canvas before getImageData().
   source.onload=build;
-  source.onerror=()=>{error=new Error('مرجع تصویری شروین بارگذاری نشد یا CORS اجازهٔ خواندن آن را نداد: '+SOURCE);console.error(error);window.dispatchEvent(new CustomEvent('shervin-sprite-error',{detail:error.message}));};
-  source.src=SOURCE;
+  source.onerror=()=>{error=new Error('مرجع تصویری شروین از دادهٔ داخلی بارگذاری نشد.');console.error(error);window.dispatchEvent(new CustomEvent('shervin-sprite-error',{detail:error.message}));};
+  fetch(ATLAS_TEXT,{cache:'no-store'}).then(response=>{
+    if(!response.ok)throw new Error('HTTP '+response.status+' while loading '+ATLAS_TEXT);
+    return response.text();
+  }).then(base64=>{
+    const clean=base64.replace(/\\s/g,'');
+    if(!clean.startsWith('/9j/'))throw new Error('Invalid JPEG base64 atlas data');
+    source.src='data:image/jpeg;base64,'+clean;
+  }).catch(e=>{
+    error=e;console.error('Shervin atlas data fetch failed:',e);
+    window.dispatchEvent(new CustomEvent('shervin-sprite-error',{detail:e.message}));
+  });
   function draw(ctx,index,cx,baseline,height,flip=1,alpha=1){
     if(!ready)return false;
     const f=frames[Math.max(0,Math.min(frames.length-1,index|0))],w=height*f.width/f.height;
