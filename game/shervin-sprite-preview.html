@@ -29,6 +29,7 @@ ctx.strokeStyle='rgba(190,190,205,.12)';ctx.beginPath();ctx.moveTo(0,405);ctx.li
 if(!window.ShervinSprite.ready)return;const frame=selected>=0?selected:seq[seqPos];window.ShervinSprite.draw(ctx,frame,500,405,300,1);
 ctx.fillStyle='#e7e2dc';ctx.font='16px Tahoma';ctx.textAlign='center';ctx.fillText(window.ShervinSprite.labels[frame],500,455);}
 function loop(t){if(running&&selected<0&&t-last>=1000/Number(speed.value)){last=t;seqPos=(seqPos+1)%seq.length;}drawStage();requestAnimationFrame(loop);}
+window.addEventListener('shervin-sprite-error',e=>{status.textContent='خطا در بارگذاری تصویر مرجع؛ آدرس: '+e.detail;status.style.color='#ff9a9a';});
 window.addEventListener('shervin-sprite-ready',()=>{status.textContent='آماده: ۶ فریم برش‌خورده، پس‌زمینهٔ شفاف، نسبت ابعاد حفظ شده است.';
 window.ShervinSprite.frames.forEach((f,i)=>{const card=document.createElement('button');card.className='frame';const c=document.createElement('canvas');c.width=180;c.height=180;
 const cc=c.getContext('2d');cc.fillStyle='#202128';cc.fillRect(0,0,180,180);window.ShervinSprite.draw(cc,i,90,160,142,1);
