@@ -34,7 +34,11 @@
     try{RECTS.forEach((r,i)=>frames.push(trimFrame(r,i)));ready=true;window.dispatchEvent(new CustomEvent('shervin-sprite-ready'));}
     catch(e){error=e;console.error('Shervin sprite preparation failed:',e);}
   }
-  source.onload=build;source.onerror=()=>{error=new Error('مرجع تصویری شروین بارگذاری نشد: '+SOURCE);console.error(error);window.dispatchEvent(new CustomEvent('shervin-sprite-error',{detail:error.message}));};source.src=SOURCE;
+  // Request CORS approval before assigning src so canvas pixel reads remain origin-clean.
+  source.crossOrigin='anonymous';
+  source.onload=build;
+  source.onerror=()=>{error=new Error('مرجع تصویری شروین بارگذاری نشد یا CORS اجازهٔ خواندن آن را نداد: '+SOURCE);console.error(error);window.dispatchEvent(new CustomEvent('shervin-sprite-error',{detail:error.message}));};
+  source.src=SOURCE;
   function draw(ctx,index,cx,baseline,height,flip=1,alpha=1){
     if(!ready)return false;
     const f=frames[Math.max(0,Math.min(frames.length-1,index|0))],w=height*f.width/f.height;
