@@ -1,7 +1,7 @@
 'use strict';
 /* Shervin v2 sprite: approved poses, plus separate weapon frames. No painted-sword overlay. */
 (() => {
-  const ATLAS_TEXT=new URL('../assets/shervin-atlas-v3.png.b64',document.currentScript.src).href;
+  const ATLAS_TEXT=new URL('../assets/shervin-atlas-v4.png.b64',document.currentScript.src).href;
   // 6 columns x 3 rows, 512px cells.
   // 0-5  locomotion with empty hand
   // 6-11 same poses with the approved sword
@@ -22,32 +22,12 @@
     const rc=raw.getContext('2d',{willReadFrequently:true});
     rc.drawImage(source,rect.x,rect.y,rect.w,rect.h,0,0,rect.w,rect.h);
     const image=rc.getImageData(0,0,rect.w,rect.h),px=image.data;
-    const seen=new Uint8Array(rect.w*rect.h),queue=new Int32Array(rect.w*rect.h);
-    let head=0,tail=0;
-    function isBackground(i){
-      const r=px[i],g=px[i+1],b=px[i+2];
-      const hi=Math.max(r,g,b),lo=Math.min(r,g,b);
-      return hi<62 && hi-lo<42;
-    }
-    function add(x,y){
-      if(x<0||y<0||x>=rect.w||y>=rect.h)return;
-      const p=y*rect.w+x,i=p*4;
-      if(seen[p]||!isBackground(i))return;
-      seen[p]=1;queue[tail++]=p;
-    }
-    for(let x=0;x<rect.w;x++){add(x,0);add(x,rect.h-1);}
-    for(let y=1;y<rect.h-1;y++){add(0,y);add(rect.w-1,y);}
-    while(head<tail){
-      const p=queue[head++],x=p%rect.w,y=(p/rect.w)|0;
-      const i=p*4;px[i+3]=0;
-      add(x-1,y);add(x+1,y);add(x,y-1);add(x,y+1);
-    }
+    // v4 atlas carries real transparency: never remove pixels by colour (the armour is dark).
     let minX=rect.w,minY=rect.h,maxX=-1,maxY=-1;
     for(let y=0;y<rect.h;y++)for(let x=0;x<rect.w;x++){
       const i=(y*rect.w+x)*4;
-      if(px[i+3]>0){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
+      if(px[i+3]>8){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
     }
-    rc.putImageData(image,0,0);
     if(maxX<minX||maxY<minY)throw new Error('Empty frame '+index);
     const pad=5,x0=Math.max(0,minX-pad),y0=Math.max(0,minY-pad);
     const w=Math.min(rect.w-x0,maxX-x0+pad+1),h=Math.min(rect.h-y0,maxY-y0+pad+1);
@@ -88,9 +68,12 @@
   }
   function draw(ctx,index,cx,baseline,height,flip=1,alpha=1,weaponKey=null){
     if(!ready)return false;
-    const f=frames[resolveFrame(index,weaponKey)],w=height*f.width/f.height;
+    const f=frames[resolveFrame(index,weaponKey)];
+    // One common scale for every pose (standing frame 0 = `height`), so crouched poses are not stretched.
+    const scale=height/frames[0].height,w=f.width*scale,h=f.height*scale;
     ctx.save();ctx.globalAlpha*=alpha;ctx.translate(cx,baseline);ctx.scale(flip<0?-1:1,1);
-    ctx.drawImage(f.canvas,-w/2,-height,w,height);
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+    ctx.drawImage(f.canvas,-w/2,-h,w,h);
     ctx.restore();return true;
   }
   function makeSheet(){
@@ -98,7 +81,7 @@
     const cell=180,cols=6,sheet=document.createElement('canvas');
     sheet.width=cell*cols;sheet.height=cell*Math.ceil(frames.length/cols);
     const ctx=sheet.getContext('2d');
-    frames.forEach((f,i)=>{const h=Math.min(cell-8,f.height);draw(ctx,i,(i%cols)*cell+cell/2,((i/cols)|0)*cell+cell-4,h,1,1,'none');});
+    frames.forEach((f,i)=>{const h=cell-24;draw(ctx,i,(i%cols)*cell+cell/2,((i/cols)|0)*cell+cell-4,h,1,1,'none');});
     return sheet;
   }
   window.ShervinSprite={get ready(){return ready;},get error(){return error;},get frames(){return frames;},labels:LABELS,draw,makeSheet};
