@@ -14,6 +14,9 @@
     const raw=document.createElement('canvas');raw.width=rect.w;raw.height=rect.h;
     const rc=raw.getContext('2d',{willReadFrequently:true});
     rc.drawImage(source,rect.x,rect.y,rect.w,rect.h,0,0,rect.w,rect.h);
+    // Remove only the fixed blade from the derived runtime frame; the approved source artwork stays untouched.
+    rc.save();rc.globalCompositeOperation='destination-out';rc.beginPath();
+    rc.moveTo(204,233);rc.lineTo(470,414);rc.lineTo(461,431);rc.lineTo(201,251);rc.closePath();rc.fill();rc.restore();
     const image=rc.getImageData(0,0,rect.w,rect.h),px=image.data;
     const seen=new Uint8Array(rect.w*rect.h),queue=new Int32Array(rect.w*rect.h);
     let head=0,tail=0;
@@ -46,7 +49,7 @@
     const w=Math.min(rect.w-x0,maxX-x0+pad+1),h=Math.min(rect.h-y0,maxY-y0+pad+1);
     const trimmed=document.createElement('canvas');trimmed.width=w;trimmed.height=h;
     trimmed.getContext('2d').drawImage(raw,x0,y0,w,h,0,0,w,h);
-    return {canvas:trimmed,width:w,height:h,label:LABELS[index]};
+    return {canvas:trimmed,width:w,height:h,offsetX:x0,offsetY:y0,label:LABELS[index]};
   }
   function build(){
     try{RECTS.forEach((r,i)=>frames.push(trimFrame(r,i)));ready=true;window.dispatchEvent(new CustomEvent('shervin-sprite-ready'));}
@@ -63,11 +66,52 @@
     if(!mime)throw new Error('Invalid PNG/JPEG base64 atlas data');
     source.src='data:'+mime+';base64,'+clean;
   }).catch(e=>{error=e;console.error('Shervin atlas data fetch failed:',e);window.dispatchEvent(new CustomEvent('shervin-sprite-error',{detail:e.message}));});
-  function draw(ctx,index,cx,baseline,height,flip=1,alpha=1){
+  function drawWeaponLayer(ctx,f,width,height,weaponKey,attackAnim){
+    const weapon=WEAPONS[weaponKey]||WEAPONS.sword;
+    const scale=height/f.height;
+    const hx=(190-f.offsetX)*scale-width/2;
+    const hy=(238-f.offsetY)*scale-height;
+    const p=attackAnim>0?Math.max(0,Math.min(1,1-attackAnim/14)):-1;
+    let angle=0.62,shiftX=0,shiftY=0;
+    if(p>=0){
+      if(p<0.42)angle=-0.9+(p/0.42)*1.75;
+      else if(p<0.72)angle=0.85+((p-0.42)/0.30)*0.48;
+      else angle=1.33-((p-0.72)/0.28)*0.71;
+      shiftX=Math.sin(p*Math.PI)*12;
+      shiftY=-Math.sin(p*Math.PI)*6;
+    }
+    ctx.save();ctx.translate(hx+shiftX,hy+shiftY);ctx.scale(scale,scale);
+    if(weapon.kind==='melee'){
+      ctx.rotate(angle);
+      ctx.fillStyle='#8a5a28';ctx.fillRect(-48,-6,52,12);
+      ctx.fillStyle='#c69a62';ctx.fillRect(-43,-4,40,3);
+      ctx.strokeStyle='#8a5a28';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(2,-19);ctx.lineTo(2,19);ctx.stroke();
+      ctx.fillStyle='#d5dde7';ctx.beginPath();ctx.moveTo(3,-7);ctx.lineTo(238,-7);ctx.lineTo(270,0);ctx.lineTo(238,7);ctx.lineTo(3,7);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#fff';ctx.fillRect(18,-2,215,2);
+    }else if(weaponKey==='gun'){
+      ctx.rotate(p>=0?-0.12:0);
+      ctx.fillStyle='#24242b';ctx.fillRect(-5,-17,126,31);ctx.fillRect(28,10,35,48);
+      ctx.fillStyle='#686873';ctx.fillRect(7,-14,105,6);ctx.fillStyle='#111116';ctx.fillRect(104,-10,28,8);
+    }else if(weaponKey==='sed'){
+      ctx.rotate(-0.2);ctx.fillStyle='#cfe6f0';ctx.beginPath();ctx.roundRect(0,-15,92,30,7);ctx.fill();
+      ctx.fillStyle='#e86fb5';ctx.fillRect(17,-10,54,20);ctx.strokeStyle='#9ab';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(92,0);ctx.lineTo(108,0);ctx.stroke();
+    }else if(weaponKey==='stone'){
+      ctx.fillStyle='#8a8a92';ctx.strokeStyle='#4a4a52';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(18,-19);ctx.lineTo(48,-14);ctx.lineTo(55,12);ctx.lineTo(31,27);ctx.lineTo(7,18);ctx.closePath();ctx.fill();ctx.stroke();
+    }else if(weaponKey==='mol'){
+      ctx.fillStyle='rgba(70,150,90,0.95)';ctx.beginPath();ctx.roundRect(2,-25,40,74,9);ctx.fill();
+      ctx.fillStyle='#d8c8a0';ctx.fillRect(12,-36,20,13);ctx.fillStyle='#ff9a2a';ctx.beginPath();ctx.arc(22,-43,12,0,TAU);ctx.fill();
+    }
+    ctx.restore();
+  }
+  function draw(ctx,index,cx,baseline,height,flip=1,alpha=1,weaponKey=null,attackAnim=null){
     if(!ready)return false;
     const f=frames[Math.max(0,Math.min(frames.length-1,index|0))],w=height*f.width/f.height;
+    const activeWeapon=weaponKey||(typeof P!=='undefined'?P.weapon:'sword');
+    const activeAttack=attackAnim===null?(typeof P!=='undefined'?P.attackAnim:0):attackAnim;
     ctx.save();ctx.globalAlpha*=alpha;ctx.translate(cx,baseline);ctx.scale(flip<0?-1:1,1);
-    ctx.drawImage(f.canvas,-w/2,-height,w,height);ctx.restore();return true;
+    ctx.drawImage(f.canvas,-w/2,-height,w,height);
+    drawWeaponLayer(ctx,f,w,height,activeWeapon,activeAttack||0);
+    ctx.restore();return true;
   }
   function makeSheet(){
     if(!ready)return null;
@@ -87,7 +131,11 @@
       else if(!P.onGround)frame=2;else if(moving>2.7)frame=(Math.floor(anim/7)%2)?2:3;
       else if(moving>0.45)frame=(Math.floor(anim/12)%2)?1:0;else frame=(Math.floor(anim/90)%2)?5:0;
       if(P.onGround&&!P.dying){X.fillStyle='rgba(0,0,0,0.42)';X.beginPath();X.ellipse(P.x+9,P.y+31,14,3,0,0,TAU);X.fill();}
-      draw(X,frame,P.x+9,P.y+31,P.dying?54:60,P.f,P.hurtT>0&&P.hurtT%6<3?0.45:1);
+      const attackProgress=P.attackAnim>0?1-P.attackAnim/14:-1;
+      const bodyLean=attackProgress>=0?Math.sin(attackProgress*Math.PI)*0.055*P.f:0;
+      X.save();X.translate(P.x+9,P.y+31);X.rotate(bodyLean);X.translate(-(P.x+9),-(P.y+31));
+      draw(X,frame,P.x+9,P.y+31,P.dying?54:60,P.f,P.hurtT>0&&P.hurtT%6<3?0.45:1,P.weapon,P.attackAnim);
+      X.restore();
       if(P.attackAnim>0){const p=1-P.attackAnim/10;X.save();X.translate(P.x+9,P.y-4);X.scale(P.f,1);X.strokeStyle='rgba(225,235,245,'+(0.65*(1-p))+')';X.lineWidth=2.2;X.beginPath();X.arc(7,0,31,-1.15+p*0.45,0.65+p*0.45);X.stroke();X.restore();}
     };
   }
