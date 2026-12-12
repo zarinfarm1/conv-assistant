@@ -67,7 +67,7 @@
     source.src='data:'+mime+';base64,'+clean;
   }).catch(e=>{error=e;console.error('Shervin atlas data fetch failed:',e);window.dispatchEvent(new CustomEvent('shervin-sprite-error',{detail:e.message}));});
   function drawWeaponLayer(ctx,f,width,height,weaponKey,attackAnim){
-    const weapon=WEAPONS[weaponKey]||WEAPONS.sword;
+    const activeKey=['sword','gun','sed','stone','mol'].includes(weaponKey)?weaponKey:'sword';
     const scale=height/f.height;
     const hx=(190-f.offsetX)*scale-width/2;
     const hy=(238-f.offsetY)*scale-height;
@@ -81,23 +81,23 @@
       shiftY=-Math.sin(p*Math.PI)*6;
     }
     ctx.save();ctx.translate(hx+shiftX,hy+shiftY);ctx.scale(scale,scale);
-    if(weapon.kind==='melee'){
+    if(activeKey==='sword'){
       ctx.rotate(angle);
       ctx.fillStyle='#8a5a28';ctx.fillRect(-48,-6,52,12);
       ctx.fillStyle='#c69a62';ctx.fillRect(-43,-4,40,3);
       ctx.strokeStyle='#8a5a28';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(2,-19);ctx.lineTo(2,19);ctx.stroke();
       ctx.fillStyle='#d5dde7';ctx.beginPath();ctx.moveTo(3,-7);ctx.lineTo(238,-7);ctx.lineTo(270,0);ctx.lineTo(238,7);ctx.lineTo(3,7);ctx.closePath();ctx.fill();
       ctx.fillStyle='#fff';ctx.fillRect(18,-2,215,2);
-    }else if(weaponKey==='gun'){
+    }else if(activeKey==='gun'){
       ctx.rotate(p>=0?-0.12:0);
       ctx.fillStyle='#24242b';ctx.fillRect(-5,-17,126,31);ctx.fillRect(28,10,35,48);
       ctx.fillStyle='#686873';ctx.fillRect(7,-14,105,6);ctx.fillStyle='#111116';ctx.fillRect(104,-10,28,8);
-    }else if(weaponKey==='sed'){
+    }else if(activeKey==='sed'){
       ctx.rotate(-0.2);ctx.fillStyle='#cfe6f0';ctx.beginPath();ctx.roundRect(0,-15,92,30,7);ctx.fill();
       ctx.fillStyle='#e86fb5';ctx.fillRect(17,-10,54,20);ctx.strokeStyle='#9ab';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(92,0);ctx.lineTo(108,0);ctx.stroke();
-    }else if(weaponKey==='stone'){
+    }else if(activeKey==='stone'){
       ctx.fillStyle='#8a8a92';ctx.strokeStyle='#4a4a52';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(18,-19);ctx.lineTo(48,-14);ctx.lineTo(55,12);ctx.lineTo(31,27);ctx.lineTo(7,18);ctx.closePath();ctx.fill();ctx.stroke();
-    }else if(weaponKey==='mol'){
+    }else if(activeKey==='mol'){
       ctx.fillStyle='rgba(70,150,90,0.95)';ctx.beginPath();ctx.roundRect(2,-25,40,74,9);ctx.fill();
       ctx.fillStyle='#d8c8a0';ctx.fillRect(12,-36,20,13);ctx.fillStyle='#ff9a2a';ctx.beginPath();ctx.arc(22,-43,12,0,TAU);ctx.fill();
     }
@@ -117,7 +117,7 @@
     if(!ready)return null;
     const cell=248,sheet=document.createElement('canvas');sheet.width=cell*6;sheet.height=cell;
     const ctx=sheet.getContext('2d');
-    frames.forEach((f,i)=>{const h=Math.min(cell-8,f.height),w=h*f.width/f.height;ctx.drawImage(f.canvas,i*cell+(cell-w)/2,cell-h-4,w,h);});
+    frames.forEach((f,i)=>{const h=Math.min(cell-8,f.height);draw(ctx,i,i*cell+cell/2,cell-4,h,1,1,'sword',0);});
     return sheet;
   }
   window.ShervinSprite={get ready(){return ready;},get error(){return error;},get frames(){return frames;},labels:LABELS,draw,makeSheet};
