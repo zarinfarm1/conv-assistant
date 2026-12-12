@@ -99,7 +99,7 @@
       ctx.fillStyle='#8a8a92';ctx.strokeStyle='#4a4a52';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(18,-19);ctx.lineTo(48,-14);ctx.lineTo(55,12);ctx.lineTo(31,27);ctx.lineTo(7,18);ctx.closePath();ctx.fill();ctx.stroke();
     }else if(activeKey==='mol'){
       ctx.fillStyle='rgba(70,150,90,0.95)';ctx.beginPath();ctx.roundRect(2,-25,40,74,9);ctx.fill();
-      ctx.fillStyle='#d8c8a0';ctx.fillRect(12,-36,20,13);ctx.fillStyle='#ff9a2a';ctx.beginPath();ctx.arc(22,-43,12,0,TAU);ctx.fill();
+      ctx.fillStyle='#d8c8a0';ctx.fillRect(12,-36,20,13);ctx.fillStyle='#ff9a2a';ctx.beginPath();ctx.arc(22,-43,12,0,Math.PI*2);ctx.fill();
     }
     ctx.restore();
   }
