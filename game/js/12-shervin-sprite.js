@@ -115,8 +115,9 @@
       if(weapon==='sword'||weapon==='hilt'){
         const hilt=weapon==='hilt';
         if(attacking){
-          const p=1-P.attackAnim/14;
-          frame=p<0.34?(hilt?24:12):p<0.72?(hilt?25:13):(hilt?22:10);
+          // Same timing on hit and miss: 8 ticks windup, then 10 ticks strike.
+          // (A hit used to look right only because hit-stop froze the windup.)
+          frame=P.attackAnim>10?(hilt?24:12):(hilt?25:13);
         }else frame=(hilt?18:6)+loco();
       }else if(attacking){
         frame=ATTACK_FRAME[weapon];

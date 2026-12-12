@@ -243,7 +243,7 @@ function playerAttack() {
       if (w0.kill) spawnSlash(P.x + 9, P.y + 15, side, '#dfe6ee');
       addCombo();
       say('سایه‌ی کیان!', 60, '#8fd8ff');
-      P.cd = 30; P.sw = 8; P.attackAnim = 14;
+      P.cd = 30; P.sw = 8; P.attackAnim = 18;
       P.kianCd = 180;
        consumeWeaponAmmo();
       return;
@@ -266,7 +266,7 @@ function playerAttack() {
         hitAny = true;
       }
     }
-    P.cd = w.cd + 4; P.sw = 8; P.attackAnim = 14;
+    P.cd = w.cd + 4; P.sw = 8; P.attackAnim = w.kind === 'melee' ? 18 : 14;
     if (hitAny) {
       P.vy = -9;
       addCombo();
@@ -279,7 +279,7 @@ function playerAttack() {
   }
 
   // حمله‌ی معمولی
-  P.cd = w.cd; P.sw = 8; P.attackAnim = 14;
+  P.cd = w.cd; P.sw = 8; P.attackAnim = w.kind === 'melee' ? 18 : 14;
   if (w.kind === 'melee') {
     const cx = P.x + 9 + P.f * 30, cy = P.y + 15;
     let hitAny = false;
