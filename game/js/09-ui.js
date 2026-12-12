@@ -9,11 +9,6 @@ function drawIcon(t, x, y, s) {
     case 'heart':
       heart(0, 0, 7, '#e0443a'); X.fillStyle = 'rgba(255,255,255,0.4)'; X.beginPath(); X.arc(-2.5, -2, 1.4, 0, TAU); X.fill();
       break;
-    case 'fist':
-      X.fillStyle = '#d8c8a8'; X.beginPath(); X.roundRect(-7, -6, 14, 12, 3); X.fill();
-      X.strokeStyle = '#8a7860'; X.lineWidth = 1;
-      for (let i = -3; i <= 3; i += 3) { X.beginPath(); X.moveTo(i, -6); X.lineTo(i, -1); X.stroke(); }
-      break;
     case 'sword':
       X.strokeStyle = '#cfd8e2'; X.lineWidth = 3.2; X.beginPath(); X.moveTo(-7, 7); X.lineTo(8, -8); X.stroke();
       X.strokeStyle = '#fff'; X.lineWidth = 1; X.beginPath(); X.moveTo(-5, 5); X.lineTo(7, -7); X.stroke();
@@ -138,7 +133,7 @@ function drawHUD() {
   X.stroke();
   drawIcon(P.weapon, W - 172, 39, 1.15);
   X.font = 'bold 14px Vazirmatn'; X.fillStyle = '#e6dfcf'; X.textAlign = 'right';
-  X.fillText(w.n + (P.weapon !== 'fist' ? '  ×' + P.inv[P.weapon] : ''), W - 20, 44);
+  X.fillText(w.n + (w.unlimited ? '' : '  ×' + (P.inv[P.weapon] || 0)), W - 20, 44);
   X.font = '12px Vazirmatn'; X.fillStyle = '#8d8a80';
   X.fillText(attLabel(levelIdx) + '   |   کشته: ' + fa(kills) + '   |   🕐 ' + fa(collectedClocks.size), W - 14, 70);
   if (hasCard) { drawIcon('card', W - 178, 86, 0.9); X.font = 'bold 13px Vazirmatn'; X.fillStyle = '#f0c050'; X.fillText('کارت دسترسی', W - 20, 91); }
