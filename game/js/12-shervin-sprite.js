@@ -1,20 +1,29 @@
 'use strict';
 /* Shervin v2 sprite: approved poses, plus separate weapon frames. No painted-sword overlay. */
 (() => {
-  const ATLAS_TEXT=new URL('../assets/shervin-atlas-v4.png.b64',document.currentScript.src).href;
-  // 6 columns x 3 rows, 512px cells.
+  const ATLAS_TEXT=new URL('../assets/shervin-atlas-v5.png.b64',document.currentScript.src).href;
+  // 6 columns x 6 rows, 512px cells.
   // 0-5  locomotion with empty hand
   // 6-11 same poses with the approved sword
   // 12 sword windup, 13 sword slash
-  // 14 gun, 15 sedative, 16 stone, 17 molotov
+  // 14 gun, 15 sedative, 16 stone, 17 molotov (held)
+  // 18-23 same poses as 6-11 with the sword sheathed (hilt), 24 hilt windup, 25 hilt strike
+  // 26 gun fire, 27 sedative fire, 28 stone throw, 29 molotov throw
+  // 30 spare: sword sheathed at the hip (not used yet)
   const COLS=6, CELL=512;
   const LABELS=[
     'بدون سلاح · ایستادن','بدون سلاح · آماده‌باش','بدون سلاح · دویدن','بدون سلاح · حرکت سریع','بدون سلاح · خم‌شدن','بدون سلاح · ایستادن دوم',
     'شمشیر · ایستادن','شمشیر · آماده‌باش','شمشیر · دویدن','شمشیر · حرکت سریع','شمشیر · خم‌شدن','شمشیر · ایستادن دوم',
     'شمشیر · آماده‌سازی ضربه','شمشیر · ضربه',
-    'تفنگ','داروی بیهوشی','سنگ','مولوتوف'
+    'تفنگ','داروی بیهوشی','سنگ','مولوتوف',
+    'قبضه · ایستادن','قبضه · آماده‌باش','قبضه · دویدن','قبضه · حرکت سریع','قبضه · خم‌شدن','قبضه · ایستادن دوم',
+    'قبضه · آماده‌سازی ضربه','قبضه · ضربه',
+    'شلیک تفنگ','شلیک بیهوشی','پرتاب سنگ','پرتاب مولوتوف','شمشیر در غلاف روی کمر (ذخیره)'
   ];
   const WEAPON_FRAME={gun:14,sed:15,stone:16,mol:17};
+  const ATTACK_FRAME={gun:26,sed:27,stone:28,mol:29};
+  // Poses whose arm sticks out: anchor to the cell, not the trimmed box, so the body does not jump.
+  const ANCHORED=new Set([14,15,16,17,26,27,28,29,30]);
   const source=new Image(),frames=[];
   let ready=false,error=null;
   function trimFrame(rect,index){
@@ -60,20 +69,22 @@
   function resolveFrame(index,weaponKey){
     const frame=Math.max(0,Math.min(frames.length-1,index|0));
     if(weaponKey==null||weaponKey==='none'||weaponKey==='')return frame;
-    const weapon=['sword','gun','sed','stone','mol'].includes(weaponKey)?weaponKey:'sword';
+    const weapon=['sword','hilt','gun','sed','stone','mol'].includes(weaponKey)?weaponKey:'sword';
     if(frame>=6)return frame;
     if(weapon==='sword')return frame+6;
+    if(weapon==='hilt')return frame+18;
     if(frame>=2)return frame;
     return WEAPON_FRAME[weapon]||frame;
   }
   function draw(ctx,index,cx,baseline,height,flip=1,alpha=1,weaponKey=null){
     if(!ready)return false;
-    const f=frames[resolveFrame(index,weaponKey)];
+    const id=resolveFrame(index,weaponKey),f=frames[id];
     // One common scale for every pose (standing frame 0 = `height`), so crouched poses are not stretched.
     const scale=height/frames[0].height,w=f.width*scale,h=f.height*scale;
     ctx.save();ctx.globalAlpha*=alpha;ctx.translate(cx,baseline);ctx.scale(flip<0?-1:1,1);
     ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-    ctx.drawImage(f.canvas,-w/2,-h,w,h);
+    const dx=ANCHORED.has(id)?(f.offsetX-frames[0].offsetX-frames[0].width/2)*scale:-w/2;
+    ctx.drawImage(f.canvas,dx,-h,w,h);
     ctx.restore();return true;
   }
   function makeSheet(){
@@ -99,15 +110,17 @@
         return (Math.floor(anim/90)%2)?5:0;
       };
       let frame;
-      const weapon=P.weapon||'sword';
-      if(weapon==='sword'){
-        if(P.attackAnim>0){
+      const attacking=P.attackAnim>0;
+      const weapon=(attacking&&P.attackWeapon)||P.weapon||'sword';
+      if(weapon==='sword'||weapon==='hilt'){
+        const hilt=weapon==='hilt';
+        if(attacking){
           const p=1-P.attackAnim/14;
-          frame=p<0.34?12:p<0.72?13:10;
-        }else frame=6+loco();
-      }else if(P.attackAnim>0||moving<0.45){
-        frame=WEAPON_FRAME[weapon]||14;
-      }else frame=loco();
+          frame=p<0.34?(hilt?24:12):p<0.72?(hilt?25:13):(hilt?22:10);
+        }else frame=(hilt?18:6)+loco();
+      }else if(attacking){
+        frame=ATTACK_FRAME[weapon];
+      }else frame=moving<0.45?WEAPON_FRAME[weapon]:loco();
       if(P.onGround&&!P.dying){X.fillStyle='rgba(0,0,0,0.42)';X.beginPath();X.ellipse(P.x+9,P.y+31,14,3,0,0,TAU);X.fill();}
       draw(X,frame,P.x+9,P.y+31,P.dying?54:60,P.f,P.hurtT>0&&P.hurtT%6<3?0.45:1,'none');
     };

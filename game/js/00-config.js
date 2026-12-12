@@ -14,8 +14,11 @@ const HINTS = [
   { t:1100, s:'🕐 ساعت‌ها را جمع کن' },
 ];
 
+// آخرین حالت دستی که بازیکن انتخاب کرده (شمشیر یا قبضه)
+let lastMelee = 'sword';
 const WEAPONS = {
   sword: {n:'شمشیر',        kind:'melee',dmg:2,kill:true, range:72,cd:26,unlimited:true},
+  hilt:  {n:'قبضه',         kind:'melee',dmg:1,kill:false,range:52,cd:17,unlimited:true},
   sed:   {n:'داروی بیهوشی', kind:'proj', dmg:1,kill:false,sp:10,cd:18,max:4,stun:150,col:'#e86fb5',lc:'232,111,181'},
   stone: {n:'سنگ',          kind:'proj', dmg:1,kill:false,sp:11,cd:16,max:6,stun:110,col:'#b0b0b8',lc:'180,180,190'},
   gun:   {n:'تفنگ',         kind:'proj', dmg:2,kill:true, sp:18,cd:24,max:4,col:'#f0c050',lc:'240,192,80'},

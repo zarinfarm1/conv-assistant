@@ -8,7 +8,7 @@ function loadLevel(i, keep) {
   const L = LEVELS[i];
   if (keep) kills = killsAtStart; else killsAtStart = kills;
   if (!keep) writeSave(i, kills);
-P = {x:L.start[0], y:L.start[1], vx:0, vy:0, f:1, onGround:false, hp:maxHp(), weapon:'sword', inv:{sword:1},
+P = {x:L.start[0], y:L.start[1], vx:0, vy:0, f:1, onGround:false, hp:maxHp(), weapon:lastMelee, inv:{sword:1},
      cd:0, sw:0, attackAnim:0, hurtT:0, walkT:0, dcd:0, dashT:0, dvx:0,
      coyote:0, jbuf:0, jumpHeld:false, squash:0, dying:false, deathT:0,
      idleT:0, idleAnim:0, jumpsLeft:2, jump2Fx:0,
@@ -274,7 +274,7 @@ function restartAfterEnd() {
     return;
   }
   preSeen = false; PAD.classList.remove('hide');
-  mode = 'play'; kills = 0; killsAtStart = 0; rageShown = false; loadLevel(0);
+  mode = 'play'; kills = 0; killsAtStart = 0; rageShown = false; lastMelee = 'sword'; loadLevel(0);
 }
 function introTap() {
   if (touchDevice()) enterImmersive();

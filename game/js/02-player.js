@@ -215,7 +215,8 @@ function playerAttack() {
   if (P.cd > 0 && P.cd <= 9 && !P.dying) P.atkBuf = 9;
   if (P.cd > 0 || P.dying) return;
   const w0 = WEAPONS[P.weapon];
-  if (!w0.unlimited && !(P.inv[P.weapon] > 0)) { cycleWeapon(); return; }
+  if (!w0.unlimited && !(P.inv[P.weapon] > 0)) { P.weapon = lastMelee; return; }
+  P.attackWeapon = P.weapon; // فریم حمله حتی بعد از تمام شدن مهمات درست بماند
 
   const hasPerfect = P.perfectT > 0;
   if (hasPerfect) { flash = 0.15; flashCol = '255,214,120'; spawnImpactRing(P.x + 9, P.y + 15, '#ffd678', 40, '255,214,120'); }
@@ -239,7 +240,7 @@ function playerAttack() {
       const dmg = w0.dmg * 2 * (hasPerfect ? 2 : 1);
       if (hasPerfect) P.perfectT = 0;
       hitEnemy(target, { ...w0, dmg }, side);
-      spawnSlash(P.x + 9, P.y + 15, side, '#dfe6ee');
+      if (w0.kill) spawnSlash(P.x + 9, P.y + 15, side, '#dfe6ee');
       addCombo();
       say('سایه‌ی کیان!', 60, '#8fd8ff');
       P.cd = 30; P.sw = 8; P.attackAnim = 14;
@@ -289,7 +290,7 @@ function playerAttack() {
         hitEnemy(e, w, P.f); hitAny = true;
       }
     }
-    spawnSlash(cx, cy, P.f, P.weapon === 'sword' ? '#dfe6ee' : '#ffe8b0');
+    if (P.weapon === 'sword') spawnSlash(cx, cy, P.f, '#dfe6ee'); // قبضه خط ضربه ندارد
     if (!hitAny) { spawnImpactRing(cx, cy, 'rgba(255,255,255,0.4)', 22); P.cd += 5; }
     else { consumeWeaponAmmo(); addCombo(); }
   } else {
@@ -306,16 +307,18 @@ function consumeWeaponAmmo() {
   const w = WEAPONS[P.weapon];
   if (!w || w.unlimited) return;
   P.inv[P.weapon] = Math.max(0, (P.inv[P.weapon] || 0) - 1);
-  if (P.inv[P.weapon] <= 0) cycleWeapon();
+  if (P.inv[P.weapon] <= 0) P.weapon = lastMelee;
 }
 function cycleWeapon() {
   const list = Object.keys(WEAPONS);
   const cur = list.indexOf(P.weapon);
   for (let i = 1; i <= list.length; i++) {
     const k = list[(cur + i) % list.length];
-    if (k === 'sword' || P.inv[k] > 0) { P.weapon = k; return; }
+    if (WEAPONS[k].unlimited || P.inv[k] > 0) {
+      P.weapon = k; if (WEAPONS[k].unlimited) lastMelee = k; return;
+    }
   }
-  P.weapon = 'sword';
+  P.weapon = lastMelee;
 }
 
 

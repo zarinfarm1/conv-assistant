@@ -15,6 +15,12 @@ function drawIcon(t, x, y, s) {
       X.strokeStyle = '#8a5a28'; X.lineWidth = 3; X.beginPath(); X.moveTo(-9, 3); X.lineTo(-3, 9); X.stroke();
       X.lineWidth = 2.6; X.beginPath(); X.moveTo(-7, 7); X.lineTo(-11, 11); X.stroke();
       break;
+    case 'hilt': // شمشیر داخل غلاف
+      X.strokeStyle = '#6a4030'; X.lineWidth = 5; X.beginPath(); X.moveTo(-4, 4); X.lineTo(9, -9); X.stroke();
+      X.strokeStyle = '#c4a896'; X.lineWidth = 5.4; X.beginPath(); X.moveTo(7, -7); X.lineTo(9, -9); X.stroke();
+      X.strokeStyle = '#8a5a28'; X.lineWidth = 3; X.beginPath(); X.moveTo(-9, 3); X.lineTo(-3, 9); X.stroke();
+      X.lineWidth = 2.6; X.beginPath(); X.moveTo(-6, 6); X.lineTo(-11, 11); X.stroke();
+      break;
     case 'sed':
       X.rotate(-0.6);
       X.fillStyle = '#cfe6f0'; X.beginPath(); X.roundRect(-8, -3, 14, 6, 1.5); X.fill();
