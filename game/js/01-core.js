@@ -202,7 +202,7 @@ function snap() {
 function restore(s) {
   P.x=s.px; P.y=s.py; P.vx=s.pvx; P.vy=s.pvy; P.f=s.pf; P.cd=s.pcd; P.dcd=s.pdcd; P.idleT=s.pit; P.jumpsLeft=s.pjl;
   P.onGround=s.pon; P.hp=s.php; P.weapon=s.pw; P.inv={...s.pinv};
-  P.kianCd = s.pkian || 0; P.khandCd = s.pkhand || 0; P.perfectT = s.ppeffect || 0;
+  P.kianCd = s.pkian || 0; P.khandCd = s.pkhand || 0; P.perfectT = s.pperfect || 0;
   P.revivedThisLevel = !!s.previved; P.slowT = s.pslow || 0; P.dashHoldT = s.pdhold || 0;
   P.dying=false; P.deathT=0; P.hurtT=45; P.dashT=0; P.jbuf=0; P.coyote=0; P.jumpHeld=false; P.attackAnim=0; P.idleAnim=0; P.jump2Fx=0;
   enemies.forEach((e, i) => { Object.assign(e, s.en[i]); e.flash = 0; e.vanish = false; e.fadeA = 1; e.fadeBoss = false; });
