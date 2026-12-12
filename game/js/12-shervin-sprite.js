@@ -78,12 +78,14 @@
   }
   window.ShervinSprite={get ready(){return ready;},get error(){return error;},get frames(){return frames;},labels:LABELS,draw,makeSheet};
   if(document.getElementById('c')){
+    // Preserve the original vector renderer as a safe fallback while the atlas loads or if it fails.
+    const drawHeroFallback=window.drawHero;
     window.drawHero=function drawHeroSprite(){
-      if(!ready)return drawHeroVector();
+      if(!ready){if(typeof drawHeroFallback==='function')return drawHeroFallback();return;}
       const moving=Math.abs(P.vx);let frame=0;
-      if(P.dying)frame=5;else if(P.dashT>0)frame=2;else if(P.squash>0)frame=4;
+      if(P.dying)frame=4;else if(P.dashT>0)frame=3;else if(P.squash>0||P.attackAnim>0)frame=4;
       else if(!P.onGround)frame=2;else if(moving>2.7)frame=(Math.floor(anim/7)%2)?2:3;
-      else if(moving>0.45)frame=(Math.floor(anim/12)%2)?4:1;else frame=0;
+      else if(moving>0.45)frame=(Math.floor(anim/12)%2)?1:0;else frame=(Math.floor(anim/90)%2)?5:0;
       if(P.onGround&&!P.dying){X.fillStyle='rgba(0,0,0,0.42)';X.beginPath();X.ellipse(P.x+9,P.y+31,13,3,0,0,TAU);X.fill();}
       draw(X,frame,P.x+9,P.y+31,P.dying?49:54,P.f,P.hurtT>0&&P.hurtT%6<3?0.45:1);
       if(P.attackAnim>0){const p=1-P.attackAnim/10;X.save();X.translate(P.x+9,P.y-4);X.scale(P.f,1);X.strokeStyle='rgba(225,235,245,'+(0.65*(1-p))+')';X.lineWidth=2.2;X.beginPath();X.arc(7,0,31,-1.15+p*0.45,0.65+p*0.45);X.stroke();X.restore();}
