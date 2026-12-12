@@ -265,7 +265,7 @@ function playerAttack() {
         hitAny = true;
       }
     }
-    P.cd = w.cd + 4; P.sw = 8; P.attackAnim = 10;
+    P.cd = w.cd + 4; P.sw = 8; P.attackAnim = 14;
     if (hitAny) {
       P.vy = -9;
       addCombo();
