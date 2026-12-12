@@ -19,7 +19,7 @@ const LEVELS = [
       [1180, 220, 100, 20],
     ],
     items:[
-      {t:'sword',x:120,y:330},{t:'sed',x:380,y:250},
+      {t:'sed',x:380,y:250},
       {t:'clock',id:'L1C1',x:340,y:240},
       {t:'clock',id:'L1C2',x:990,y:230},
       {t:'clock',id:'L1C3',x:1220,y:190},
@@ -56,7 +56,7 @@ const LEVELS = [
     enemies:[
       {x:300,y:320,min:200,max:550,hp:2,drop:'sed',shoots:true},
       {x:700,y:320,min:600,max:780,hp:2,drop:'stone',shoots:true},
-      {x:1150,y:320,min:1050,max:1350,hp:3,drop:'sword',shoots:true},
+      {x:1150,y:320,min:1050,max:1350,hp:3,drop:null,shoots:true},
       {x:1750,y:320,min:1650,max:1900,hp:3,drop:'mol',shoots:true},
     ]
   },
@@ -79,14 +79,14 @@ const LEVELS = [
       [2000, 200, 130, 20],
     ],
     items:[
-      {t:'sed',x:100,y:330},{t:'mol',x:200,y:220},{t:'sword',x:600,y:330},{t:'gun',x:1200,y:180},
+      {t:'sed',x:100,y:330},{t:'mol',x:200,y:220},{t:'gun',x:1200,y:180},
       {t:'clock',id:'L3C1',x:180,y:210},
       {t:'clock',id:'L3C2',x:1180,y:170},
       {t:'clock',id:'L3C3',x:2040,y:170},
     ],
     enemies:[
       {x:350,y:320,min:250,max:600,hp:3,drop:'gun',shoots:true},
-      {x:1050,y:320,min:950,max:1400,hp:3,drop:'sword',shoots:true},
+      {x:1050,y:320,min:950,max:1400,hp:3,drop:null,shoots:true},
       {x:1200,y:170,min:1152,max:1226,hp:2,drop:'sed'},
       {x:1850,y:320,min:1750,max:2200,hp:4,drop:'mol',shoots:true},
     ]
@@ -112,7 +112,7 @@ const LEVELS = [
     ],
     door:{x:2660,y:0,w:18,h:GROUND},
     items:[
-      {t:'sword',x:80,y:330},{t:'sed',x:140,y:330},{t:'gun',x:270,y:330},{t:'mol',x:1250,y:190},
+      {t:'sed',x:140,y:330},{t:'gun',x:270,y:330},{t:'mol',x:1250,y:190},
       {t:'clock',id:'L4C1',x:240,y:220},
       {t:'clock',id:'L4C2',x:1240,y:180},
       {t:'clock',id:'L4C3',x:2340,y:210},
@@ -122,7 +122,7 @@ const LEVELS = [
       {x:1000,y:320,min:900,max:1250,hp:3,drop:'gun',shoots:true},
       {x:1450,y:320,min:1350,max:1750,hp:3,drop:'card',shoots:true},
       {x:2100,y:320,min:2000,max:2400,hp:4,drop:'mol',shoots:true},
-      {x:2500,y:320,min:2400,max:2700,hp:4,drop:'sword',shoots:true},
+      {x:2500,y:320,min:2400,max:2700,hp:4,drop:null,shoots:true},
     ]
   },
   {
@@ -142,7 +142,7 @@ const LEVELS = [
       {t:'jet',x:440,y:GROUND,w:34,h:110,period:260,warn:50,on:80,off:130},
     ],
     items:[
-      {t:'sword',x:50,y:330},{t:'sed',x:100,y:330},{t:'mol',x:200,y:240},
+      {t:'sed',x:100,y:330},{t:'mol',x:200,y:240},
       {t:'clock',id:'L5C1',x:560,y:205},
       {t:'clock',id:'L5C2',x:740,y:320},
     ],
@@ -190,12 +190,12 @@ const SEG = {
   },
   arena(L, x, w, list, k) {
     L.plat.push([x, GROUND, w, 70]); (L.cp = L.cp || []).push(x + 20);
-    const drops = L.noGun ? ['sed', 'sword', 'stone', 'mol', 'sword'] : ['sed', 'sword', 'gun', 'stone', 'mol'], KIND = {h:{hp:2,h:1}, hs:{hp:2,h:1,sh:1}, hb:{hp:4,h:1}, a:{hp:3}, as:{hp:3,sh:1}, ab:{hp:5,sh:1}, ah:{hp:5}, bd:{hp:1,fly:1}, sd:{hp:4,shield:1}, ph:{hp:2,phantom:1}, lg:{hp:3,lunger:1}, lh:{hp:5,lunger:1}, sl:{hp:3,sh:1,slower:1}, slh:{hp:4,sh:1,slower:1,lunger:1}};
+    const drops = L.noGun ? ['sed', 'stone', 'mol'] : ['sed', 'gun', 'stone', 'mol'], KIND = {h:{hp:2,h:1}, hs:{hp:2,h:1,sh:1}, hb:{hp:4,h:1}, a:{hp:3}, as:{hp:3,sh:1}, ab:{hp:5,sh:1}, ah:{hp:5}, bd:{hp:1,fly:1}, sd:{hp:4,shield:1}, ph:{hp:2,phantom:1}, lg:{hp:3,lunger:1}, lh:{hp:5,lunger:1}, sl:{hp:3,sh:1,slower:1}, slh:{hp:4,sh:1,slower:1,lunger:1}};
     list.forEach((kn, i) => {
       const ex = x + 120 + i * ((w - 240) / Math.max(1, list.length - 1)), d = KIND[kn];
-      L.enemies.push({x:ex, y:d.fly ? GROUND - 75 : 320, min:Math.max(x + 20, ex - 110), max:Math.min(x + w - 20, ex + 110), hp:d.hp, drop:drops[(k + i) % 5], shoots:!!d.sh, human:!!d.h, fly:!!d.fly, shield:!!d.shield, phantom:!!d.phantom, lunger:!!d.lunger, slower:!!d.slower});
+      L.enemies.push({x:ex, y:d.fly ? GROUND - 75 : 320, min:Math.max(x + 20, ex - 110), max:Math.min(x + w - 20, ex + 110), hp:d.hp, drop:drops[(k + i) % drops.length], shoots:!!d.sh, human:!!d.h, fly:!!d.fly, shield:!!d.shield, phantom:!!d.phantom, lunger:!!d.lunger, slower:!!d.slower});
     });
-    L.items.push({t:drops[(k + 2) % 5], x:x + 50, y:322}, {t:drops[(k + 4) % 5], x:x + 90, y:322});
+    L.items.push({t:drops[(k + 2) % drops.length], x:x + 50, y:322}, {t:drops[(k + 4) % drops.length], x:x + 90, y:322});
     if (k % 2 === 0) L.items.push({t:'heart', x:x + w - 70, y:322});
     return x + w;
   },
@@ -207,7 +207,7 @@ const EXT = [
   [['flat',240],['stairs',5,80,'L4X'],['arena',760,['sd','ph','as','bd'],2],['jets',700,5],['saws',720,4,0.05],['spikes',640,4],['stairs',6,84],['arena',780,['ab','sd','ph','bd'],3],['saws',720,5,0.055],['jets',640,4],['arena',760,['sd','bd','ph'],4],['flat',200]],
 ];
 EXT.forEach((segs, i) => {
-  const L = LEVELS[i]; L.traps = L.traps || []; let x = L.width; L.items.push({t:'sword',x:x + 60,y:322},{t:'sed',x:x + 100,y:322}); (L.cp = L.cp || []).push(x + 30);
+  const L = LEVELS[i]; L.traps = L.traps || []; let x = L.width; L.items.push({t:'sed',x:x + 100,y:322}); (L.cp = L.cp || []).push(x + 30);
   for (const [n, ...a] of segs) x = SEG[n](L, x, ...a);
   L.width = x; L.exit = [x - 70, 300, 30, 50];
 });
@@ -215,7 +215,7 @@ EXT.forEach((segs, i) => {
 // ---- فصل ۲: خندانور (بدون سلاح گرم، تله‌های بیشتر) ----
 function mkLevel2(num, th, say, segs) {
   const L = {ch:2, num, width:600, say, ...th, start:[40,300], exit:[0,300,30,50], noGun:true,
-    plat:[[0, GROUND, 600, 70]], items:[{t:'sword',x:80,y:322},{t:'sed',x:130,y:322},{t:'mol',x:180,y:322}], enemies:[], traps:[]};
+    plat:[[0, GROUND, 600, 70]], items:[{t:'sed',x:130,y:322},{t:'mol',x:180,y:322}], enemies:[], traps:[]};
   let x = 600; for (const [n, ...a] of segs) x = SEG[n](L, x, ...a);
   L.width = x; L.exit = [x - 70, 300, 30, 50]; return L;
 }
@@ -265,7 +265,7 @@ LEVELS.push(
     amb:'ember', ambCol:'rgba(255,210,120,0.8)', noGun:true,
     start:[90,300], exit:[-200,290,30,50],
     plat:[[0, GROUND, 1400, 70],[260, 190, 150, 16],[640, 190, 150, 16],[1020, 190, 150, 16]],
-    items:[{t:'sword',x:50,y:330},{t:'sed',x:100,y:330},{t:'mol',x:310,y:165},{t:'clock',id:'L2B1',x:700,y:160}],
+    items:[{t:'sed',x:100,y:330},{t:'mol',x:310,y:165},{t:'clock',id:'L2B1',x:700,y:160}],
     enemies:[
       {x:1000,y:GROUND-170,min:600,max:1300,hp:36,drop:null,boss:true,khand:true},
       {x:1150,y:GROUND-56,min:300,max:1300,hp:8,drop:'heart',dog:true}
@@ -278,7 +278,7 @@ LEVELS.push(
 // ---- فصل ۳: ققنوس زمان ----
 function mkLevelN(ch, num, th, say, segs) {
   const L = {ch, num, width:600, say, ...th, start:[40,300], exit:[0,300,30,50],
-    plat:[[0, GROUND, 600, 70]], items:[{t:'sword',x:80,y:322},{t:'sed',x:130,y:322},{t:'gun',x:180,y:322}], enemies:[], traps:[]};
+    plat:[[0, GROUND, 600, 70]], items:[{t:'sed',x:130,y:322},{t:'gun',x:180,y:322}], enemies:[], traps:[]};
   let x = 600; for (const [n, ...a] of segs) x = SEG[n](L, x, ...a);
   L.width = x; L.exit = [x - 70, 300, 30, 50]; return L;
 }
