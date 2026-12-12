@@ -8,15 +8,43 @@
     {x:0,y:512,w:512,h:512},{x:512,y:512,w:512,h:512},{x:1024,y:512,w:512,h:512}
   ];
   const LABELS=['ایستادن','آماده‌باش','دویدن','حرکت سریع','خم‌شدن / حمله','ایستادن دوم'];
+  // Painted blade, measured on the approved sheet (cell space). hx/hy is the fist; tx/ty is the tip.
+  const BLADES=[
+    {hx:248,hy:238,tx:448,ty:418},
+    {hx:256,hy:234,tx:456,ty:406},
+    {hx:276,hy:260,tx:450,ty:436},
+    {hx:260,hy:246,tx:466,ty:418},
+    {hx:238,hy:238,tx:460,ty:386},
+    {hx:298,hy:238,tx:486,ty:412}
+  ];
   const source=new Image(),frames=[];
   let ready=false,error=null;
+  function erasePaintedBlade(rc,index){
+    const b=BLADES[index];
+    const dx=b.tx-b.hx,dy=b.ty-b.hy,len=Math.hypot(dx,dy)||1;
+    const nx=-dy/len,ny=dx/len,half=28;
+    const sx=b.hx-dx/len*36,sy=b.hy-dy/len*36;
+    const ex=b.tx+dx/len*18,ey=b.ty+dy/len*18;
+    rc.save();
+    rc.globalCompositeOperation='destination-out';
+    rc.beginPath();
+    rc.moveTo(sx+nx*half,sy+ny*half);
+    rc.lineTo(ex+nx*half,ey+ny*half);
+    rc.lineTo(ex-nx*half,ey-ny*half);
+    rc.lineTo(sx-nx*half,sy-ny*half);
+    rc.closePath();
+    rc.fill();
+    rc.beginPath();
+    rc.arc(b.hx+dx/len*8,b.hy+dy/len*8,22,0,Math.PI*2);
+    rc.fill();
+    rc.restore();
+  }
   function trimFrame(rect,index){
     const raw=document.createElement('canvas');raw.width=rect.w;raw.height=rect.h;
     const rc=raw.getContext('2d',{willReadFrequently:true});
     rc.drawImage(source,rect.x,rect.y,rect.w,rect.h,0,0,rect.w,rect.h);
     // Remove only the fixed blade from the derived runtime frame; the approved source artwork stays untouched.
-    rc.save();rc.globalCompositeOperation='destination-out';rc.beginPath();
-    rc.moveTo(204,233);rc.lineTo(470,414);rc.lineTo(461,431);rc.lineTo(201,251);rc.closePath();rc.fill();rc.restore();
+    erasePaintedBlade(rc,index);
     const image=rc.getImageData(0,0,rect.w,rect.h),px=image.data;
     const seen=new Uint8Array(rect.w*rect.h),queue=new Int32Array(rect.w*rect.h);
     let head=0,tail=0;
@@ -49,7 +77,9 @@
     const w=Math.min(rect.w-x0,maxX-x0+pad+1),h=Math.min(rect.h-y0,maxY-y0+pad+1);
     const trimmed=document.createElement('canvas');trimmed.width=w;trimmed.height=h;
     trimmed.getContext('2d').drawImage(raw,x0,y0,w,h,0,0,w,h);
-    return {canvas:trimmed,width:w,height:h,offsetX:x0,offsetY:y0,label:LABELS[index]};
+    const b=BLADES[index];
+    const rest=Math.atan2(b.ty-b.hy,b.tx-b.hx);
+    return {canvas:trimmed,width:w,height:h,offsetX:x0,offsetY:y0,label:LABELS[index],handX:b.hx,handY:b.hy,rest};
   }
   function build(){
     try{RECTS.forEach((r,i)=>frames.push(trimFrame(r,i)));ready=true;window.dispatchEvent(new CustomEvent('shervin-sprite-ready'));}
@@ -69,37 +99,36 @@
   function drawWeaponLayer(ctx,f,width,height,weaponKey,attackAnim){
     const activeKey=['sword','gun','sed','stone','mol'].includes(weaponKey)?weaponKey:'sword';
     const scale=height/f.height;
-    const hx=(190-f.offsetX)*scale-width/2;
-    const hy=(238-f.offsetY)*scale-height;
+    const hx=(f.handX-f.offsetX)*scale-width/2;
+    const hy=(f.handY-f.offsetY)*scale-height;
+    const rest=f.rest||0.9;
     const p=attackAnim>0?Math.max(0,Math.min(1,1-attackAnim/14)):-1;
-    let angle=0.62,shiftX=0,shiftY=0;
-    if(p>=0){
-      if(p<0.42)angle=-0.9+(p/0.42)*1.75;
-      else if(p<0.72)angle=0.85+((p-0.42)/0.30)*0.48;
-      else angle=1.33-((p-0.72)/0.28)*0.71;
-      shiftX=Math.sin(p*Math.PI)*12;
-      shiftY=-Math.sin(p*Math.PI)*6;
+    let angle=rest;
+    if(activeKey==='sword'&&p>=0){
+      if(p<0.38)angle=rest-1.15+(p/0.38)*1.15;
+      else if(p<0.68)angle=rest+((p-0.38)/0.30)*0.42;
+      else angle=rest+0.42-((p-0.68)/0.32)*0.42;
+    }else if(activeKey!=='sword'){
+      angle=rest*0.22+0.18;
     }
-    ctx.save();ctx.translate(hx+shiftX,hy+shiftY);ctx.scale(scale,scale);
+    ctx.save();ctx.translate(hx,hy);ctx.rotate(angle);ctx.scale(scale,scale);
     if(activeKey==='sword'){
-      ctx.rotate(angle);
-      ctx.fillStyle='#8a5a28';ctx.fillRect(-48,-6,52,12);
-      ctx.fillStyle='#c69a62';ctx.fillRect(-43,-4,40,3);
-      ctx.strokeStyle='#8a5a28';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(2,-19);ctx.lineTo(2,19);ctx.stroke();
-      ctx.fillStyle='#d5dde7';ctx.beginPath();ctx.moveTo(3,-7);ctx.lineTo(238,-7);ctx.lineTo(270,0);ctx.lineTo(238,7);ctx.lineTo(3,7);ctx.closePath();ctx.fill();
-      ctx.fillStyle='#fff';ctx.fillRect(18,-2,215,2);
+      ctx.fillStyle='#8a5a28';ctx.fillRect(-36,-5,40,10);
+      ctx.fillStyle='#c69a62';ctx.fillRect(-32,-3,30,3);
+      ctx.strokeStyle='#8a5a28';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(2,-14);ctx.lineTo(2,14);ctx.stroke();
+      ctx.fillStyle='#d5dde7';ctx.beginPath();ctx.moveTo(4,-5);ctx.lineTo(188,-5);ctx.lineTo(214,0);ctx.lineTo(188,5);ctx.lineTo(4,5);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#fff';ctx.fillRect(16,-1.4,168,2);
     }else if(activeKey==='gun'){
-      ctx.rotate(p>=0?-0.12:0);
-      ctx.fillStyle='#24242b';ctx.fillRect(-5,-17,126,31);ctx.fillRect(28,10,35,48);
-      ctx.fillStyle='#686873';ctx.fillRect(7,-14,105,6);ctx.fillStyle='#111116';ctx.fillRect(104,-10,28,8);
+      ctx.fillStyle='#24242b';ctx.fillRect(-4,-9,78,16);ctx.fillRect(16,5,16,22);
+      ctx.fillStyle='#686873';ctx.fillRect(2,-7,64,4);ctx.fillStyle='#111116';ctx.fillRect(68,-5,16,5);
     }else if(activeKey==='sed'){
-      ctx.rotate(-0.2);ctx.fillStyle='#cfe6f0';ctx.beginPath();ctx.roundRect(0,-15,92,30,7);ctx.fill();
-      ctx.fillStyle='#e86fb5';ctx.fillRect(17,-10,54,20);ctx.strokeStyle='#9ab';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(92,0);ctx.lineTo(108,0);ctx.stroke();
+      ctx.fillStyle='#cfe6f0';ctx.beginPath();ctx.roundRect(-2,-9,58,18,5);ctx.fill();
+      ctx.fillStyle='#e86fb5';ctx.fillRect(10,-6,32,12);ctx.strokeStyle='#9ab';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(56,0);ctx.lineTo(68,0);ctx.stroke();
     }else if(activeKey==='stone'){
-      ctx.fillStyle='#8a8a92';ctx.strokeStyle='#4a4a52';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(18,-19);ctx.lineTo(48,-14);ctx.lineTo(55,12);ctx.lineTo(31,27);ctx.lineTo(7,18);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle='#8a8a92';ctx.strokeStyle='#4a4a52';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-4,2);ctx.lineTo(8,-12);ctx.lineTo(28,-8);ctx.lineTo(34,8);ctx.lineTo(16,18);ctx.lineTo(0,12);ctx.closePath();ctx.fill();ctx.stroke();
     }else if(activeKey==='mol'){
-      ctx.fillStyle='rgba(70,150,90,0.95)';ctx.beginPath();ctx.roundRect(2,-25,40,74,9);ctx.fill();
-      ctx.fillStyle='#d8c8a0';ctx.fillRect(12,-36,20,13);ctx.fillStyle='#ff9a2a';ctx.beginPath();ctx.arc(22,-43,12,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(70,150,90,0.95)';ctx.beginPath();ctx.roundRect(0,-14,22,40,6);ctx.fill();
+      ctx.fillStyle='#d8c8a0';ctx.fillRect(5,-20,12,8);ctx.fillStyle='#ff9a2a';ctx.beginPath();ctx.arc(11,-24,7,0,Math.PI*2);ctx.fill();
     }
     ctx.restore();
   }
