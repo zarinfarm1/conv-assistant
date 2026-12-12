@@ -86,8 +86,8 @@
       if(P.dying)frame=4;else if(P.dashT>0)frame=3;else if(P.squash>0||P.attackAnim>0)frame=4;
       else if(!P.onGround)frame=2;else if(moving>2.7)frame=(Math.floor(anim/7)%2)?2:3;
       else if(moving>0.45)frame=(Math.floor(anim/12)%2)?1:0;else frame=(Math.floor(anim/90)%2)?5:0;
-      if(P.onGround&&!P.dying){X.fillStyle='rgba(0,0,0,0.42)';X.beginPath();X.ellipse(P.x+9,P.y+31,13,3,0,0,TAU);X.fill();}
-      draw(X,frame,P.x+9,P.y+31,P.dying?49:54,P.f,P.hurtT>0&&P.hurtT%6<3?0.45:1);
+      if(P.onGround&&!P.dying){X.fillStyle='rgba(0,0,0,0.42)';X.beginPath();X.ellipse(P.x+9,P.y+31,14,3,0,0,TAU);X.fill();}
+      draw(X,frame,P.x+9,P.y+31,P.dying?54:60,P.f,P.hurtT>0&&P.hurtT%6<3?0.45:1);
       if(P.attackAnim>0){const p=1-P.attackAnim/10;X.save();X.translate(P.x+9,P.y-4);X.scale(P.f,1);X.strokeStyle='rgba(225,235,245,'+(0.65*(1-p))+')';X.lineWidth=2.2;X.beginPath();X.arc(7,0,31,-1.15+p*0.45,0.65+p*0.45);X.stroke();X.restore();}
     };
   }
