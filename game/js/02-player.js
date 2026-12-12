@@ -278,7 +278,7 @@ function playerAttack() {
   }
 
   // حمله‌ی معمولی
-  P.cd = w.cd; P.sw = 8; P.attackAnim = 10;
+  P.cd = w.cd; P.sw = 8; P.attackAnim = 14;
   if (w.kind === 'melee') {
     const cx = P.x + 9 + P.f * 30, cy = P.y + 15;
     let hitAny = false;
@@ -383,7 +383,7 @@ function drawHeroVector() {
   X.fillStyle = '#5a4630'; X.beginPath(); X.moveTo(-6, 8); X.lineTo(-1, 14); X.lineTo(-8, 13); X.fill(); X.beginPath(); X.moveTo(6, 8); X.lineTo(1, 14); X.lineTo(8, 13); X.fill();
   hoodHead(3, {eyes: !(P.dying || hurtFace)});
   const wp = P.weapon, kind = WEAPONS[wp].kind;
-  const atk = P.attackAnim > 0 ? 1 - P.attackAnim / 10 : -1;
+  const atk = P.attackAnim > 0 ? 1 - P.attackAnim / 14 : -1;
   let hx, hy, ang;
   if (idle && idlePhase > 0.15 && idlePhase < 0.7) {
     const ip = (idlePhase - 0.15) / 0.55;
