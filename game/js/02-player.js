@@ -242,7 +242,7 @@ function playerAttack() {
       spawnSlash(P.x + 9, P.y + 15, side, '#dfe6ee');
       addCombo();
       say('سایه‌ی کیان!', 60, '#8fd8ff');
-      P.cd = 30; P.sw = 8; P.attackAnim = 10;
+      P.cd = 30; P.sw = 8; P.attackAnim = 14;
       P.kianCd = 180;
        consumeWeaponAmmo();
       return;
@@ -442,7 +442,7 @@ function drawGhost() {
     if (!s.pon) frame = 2;
     else if (speed > 2.7) frame = 3;
     else if (speed > 0.45) frame = 2;
-    ShervinSprite.draw(X, frame, s.px + 9, s.py + 31, 60, s.pf || 1, alpha);
+    ShervinSprite.draw(X, frame, s.px + 9, s.py + 31, 60, s.pf || 1, alpha, s.pw, 0);
   } else {
     X.save(); X.globalAlpha = alpha;
     X.strokeStyle = '#5fb3d9'; X.lineWidth = 1.2; X.setLineDash([3, 3]);
