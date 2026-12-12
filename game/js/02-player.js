@@ -215,7 +215,7 @@ function playerAttack() {
   if (P.cd > 0 && P.cd <= 9 && !P.dying) P.atkBuf = 9;
   if (P.cd > 0 || P.dying) return;
   const w0 = WEAPONS[P.weapon];
-  if (P.weapon !== 'fist' && !(P.inv[P.weapon] > 0)) { cycleWeapon(); return; }
+  if (!w0.unlimited && !(P.inv[P.weapon] > 0)) { cycleWeapon(); return; }
 
   const hasPerfect = P.perfectT > 0;
   if (hasPerfect) { flash = 0.15; flashCol = '255,214,120'; spawnImpactRing(P.x + 9, P.y + 15, '#ffd678', 40, '255,214,120'); }
@@ -244,8 +244,7 @@ function playerAttack() {
       say('سایه‌ی کیان!', 60, '#8fd8ff');
       P.cd = 30; P.sw = 8; P.attackAnim = 10;
       P.kianCd = 180;
-      if (P.weapon !== 'fist') P.inv[P.weapon]--;
-      if (P.weapon !== 'fist' && P.inv[P.weapon] <= 0) cycleWeapon();
+       consumeWeaponAmmo();
       return;
     }
   }
@@ -273,8 +272,7 @@ function playerAttack() {
       spawnImpactRing(cx, cy, 'rgba(255,230,150,0.7)', 46, '255,230,150');
       spawnParticles(cx, cy, 'spark', 12);
       addShake(3, 10);
-      if (P.weapon !== 'fist') P.inv[P.weapon]--;
-      if (P.weapon !== 'fist' && P.inv[P.weapon] <= 0) cycleWeapon();
+       consumeWeaponAmmo();
     }
     return;
   }
@@ -293,9 +291,8 @@ function playerAttack() {
     }
     spawnSlash(cx, cy, P.f, P.weapon === 'sword' ? '#dfe6ee' : '#ffe8b0');
     if (!hitAny) { spawnImpactRing(cx, cy, 'rgba(255,255,255,0.4)', 22); P.cd += 5; }
-    else { if (P.weapon !== 'fist') P.inv[P.weapon]--; addCombo(); }
+    else { consumeWeaponAmmo(); addCombo(); }
   } else {
-    P.inv[P.weapon]--;
     projectiles.push({
       x: P.x + 9 + P.f*14, y: P.y + 14, vx: P.f * w.sp, vy: w.kind === 'arc' ? -4.8 : 0,
       type: P.weapon, life: 70, dmg: w.dmg, kill: w.kill, stun: w.stun || 0, friendly: true, tr: [], rot: 0
@@ -303,15 +300,22 @@ function playerAttack() {
     spawnParticles(P.x+9+P.f*14, P.y+14, 'spark', 3, P.f);
     if (P.weapon === 'gun') { spawnMuzzle(P.x+9+P.f*20, P.y+14, P.f); addShake(2, 6); }
   }
-  if (P.weapon !== 'fist' && P.inv[P.weapon] <= 0) cycleWeapon();
+  if (w.kind !== 'melee') consumeWeaponAmmo();
+}
+function consumeWeaponAmmo() {
+  const w = WEAPONS[P.weapon];
+  if (!w || w.unlimited) return;
+  P.inv[P.weapon] = Math.max(0, (P.inv[P.weapon] || 0) - 1);
+  if (P.inv[P.weapon] <= 0) cycleWeapon();
 }
 function cycleWeapon() {
   const list = Object.keys(WEAPONS);
   const cur = list.indexOf(P.weapon);
   for (let i = 1; i <= list.length; i++) {
     const k = list[(cur + i) % list.length];
-    if (k === 'fist' || P.inv[k] > 0) { P.weapon = k; return; }
+    if (k === 'sword' || P.inv[k] > 0) { P.weapon = k; return; }
   }
+  P.weapon = 'sword';
 }
 
 
@@ -396,12 +400,9 @@ function drawHeroVector() {
     X.strokeStyle = '#3a2a10'; X.lineWidth = 0.8;
     X.beginPath(); X.moveTo(hx + 5, hy + 9); X.lineTo(hx + 5, hy + 6.5); X.moveTo(hx + 5, hy + 9); X.lineTo(hx + 7, hy + 9.5); X.stroke();
     X.restore();
-  } else if (kind === 'melee' && wp !== 'fist') {
+  } else if (kind === 'melee') {
     if (atk >= 0) { ang = -1.3 + atk * 2.3; hx = 5 + Math.cos(ang) * 11; hy = 11 + Math.sin(ang) * 11; }
     else { ang = -0.95; hx = 9 - sw*3; hy = 21; }
-  } else if (wp === 'fist') {
-    if (atk >= 0) { hx = 8 + atk * 12; hy = 14; } else { hx = 9 + sw*3; hy = 21; }
-    ang = 0;
   } else { hx = 13 - (atk >= 0 ? (1 - atk) * 2 : 0); hy = 16 - (atk >= 0 ? 1.5 : 0); ang = 0; }
   if (!(idle && idlePhase > 0.15 && idlePhase < 0.7)) {
     limb(5, 11, hx, hy, 4.2, '#3f2f1d');
@@ -434,12 +435,21 @@ function drawGhost() {
   const s = hist[(histHead - histCount + HIST) % HIST];
   if (!s) return;
   if (s.px < camX - 50 || s.px > camX + W + 50) return;
-  X.save();
-  X.globalAlpha = 0.28 + Math.sin(anim * 0.1) * 0.1;
-  X.strokeStyle = '#5fb3d9'; X.lineWidth = 1.2; X.setLineDash([3, 3]);
-  X.beginPath(); X.roundRect(s.px - 1, s.py + 8, 20, 22, 4); X.stroke();
-  X.beginPath(); X.arc(s.px + 9, s.py + 3, 7.5, 0, TAU); X.stroke();
-  X.restore();
+  const alpha = 0.28 + Math.sin(anim * 0.1) * 0.1;
+  if (window.ShervinSprite && ShervinSprite.ready) {
+    const speed = Math.abs(s.pvx || 0);
+    let frame = 0;
+    if (!s.pon) frame = 2;
+    else if (speed > 2.7) frame = 3;
+    else if (speed > 0.45) frame = 2;
+    ShervinSprite.draw(X, frame, s.px + 9, s.py + 31, 60, s.pf || 1, alpha);
+  } else {
+    X.save(); X.globalAlpha = alpha;
+    X.strokeStyle = '#5fb3d9'; X.lineWidth = 1.2; X.setLineDash([3, 3]);
+    X.beginPath(); X.roundRect(s.px - 1, s.py + 8, 20, 22, 4); X.stroke();
+    X.beginPath(); X.arc(s.px + 9, s.py + 3, 7.5, 0, TAU); X.stroke();
+    X.restore();
+  }
 }
 function drawAfterimages() {
   for (const a of afterimages) {
