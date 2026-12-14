@@ -47,6 +47,7 @@ P = {x:L.start[0], y:L.start[1], vx:0, vy:0, f:1, onGround:false, hp:maxHp(), we
   if (!L.boss) preSeen = false;
   if (L.boss && !preSeen) { preSeen = true; startTalk(L.bossId === 3 ? PHOENIX_PRE : L.bossId === 2 ? KHAND_PRE : KIAN_PRE); }
   if (needRewindTip) { needRewindTip = false; tip('rewind', '⏪ برگشت زمان، ۵ ثانیه‌ی آخر را پس می‌گیرد. قبل از مرگ امتحانش کن', 300); }
+  if (!keep) openCards();
 }
 
 function update() {
@@ -212,6 +213,7 @@ drawProjectiles(); drawParticles(); drawMarks();
   else if (mode === 'talk') drawTalk();
   else if (mode === 'chapter-end') drawChapterEnd();
   else if (mode === 'end') drawEnding();
+  else if (mode === 'card') drawCard();
 }
 let lastT = 0, acc = 0;
 function isPaused() { return menuOpen || portrait; }
@@ -224,6 +226,7 @@ function loop(t) {
       if (mode === 'intro') updateIntro();
       else if (mode === 'play') update();
       else if (mode === 'talk') talkUpdate();
+      else if (mode === 'card') cardT++;
       else if (mode === 'chapter-end' || mode === 'end') endingT++;
     }
     acc -= 16.67;
@@ -274,7 +277,7 @@ function restartAfterEnd() {
     return;
   }
   preSeen = false; PAD.classList.remove('hide');
-  mode = 'play'; kills = 0; killsAtStart = 0; rageShown = false; lastMelee = 'sword'; loadLevel(0);
+  mode = 'play'; kills = 0; killsAtStart = 0; rageShown = false; lastMelee = 'sword'; resetCards(); loadLevel(0);
 }
 function introTap() {
   if (touchDevice()) enterImmersive();
@@ -287,6 +290,7 @@ addEventListener('keydown', e => {
   if (mode === 'play' && (k === 'Escape' || k === 'p' || k === 'P')) { setMenu(!menuOpen); e.preventDefault(); return; }
   if (isPaused()) return;
   if (mode === 'intro') { if (!e.repeat) introTap(); e.preventDefault(); return; }
+  if (mode === 'card') { if (!e.repeat) cardAdvance(); e.preventDefault(); return; }
   if (mode === 'talk') { if (!e.repeat) talkAdvance(); e.preventDefault(); return; }
   if (mode === 'chapter-end' || mode === 'end') { if (!e.repeat) restartAfterEnd(); e.preventDefault(); return; }
   if (KEYMAP[k]) { keys[KEYMAP[k]] = 1; e.preventDefault(); }
@@ -406,7 +410,7 @@ else if (cmd === 'new') {
     POWERS = { kian: false, khand: false, phoenix: false };
     try { localStorage.removeItem('zf_powers'); } catch (_) {}
     newPowerThisChapter = null;
-    testMode = false; canSave = true; kills = 0; killsAtStart = 0; rageShown = false; preSeen = false; waves.length = 0; loadLevel(0);
+    resetCards(); testMode = false; canSave = true; kills = 0; killsAtStart = 0; rageShown = false; preSeen = false; waves.length = 0; loadLevel(0);
   }
 }
 		else if (cmd === 'boss-death') {
@@ -439,7 +443,8 @@ function canvasPoint(e) {
 }
 CV.addEventListener('pointerdown', e => {
   if (isPaused()) return;
-  if (mode === 'talk') { const pt = canvasPoint(e); if (pt.x > W - 130 && pt.y < 64) talkSkip(); else talkAdvance(); }
+  if (mode === 'card') cardAdvance();
+  else if (mode === 'talk') { const pt = canvasPoint(e); if (pt.x > W - 130 && pt.y < 64) talkSkip(); else talkAdvance(); }
   else if (mode === 'chapter-end' || mode === 'end') restartAfterEnd();
   else if (mode === 'play') {
     const p = canvasPoint(e);
@@ -460,6 +465,7 @@ setInterval(() => {
   if (mode !== 'play') {
     if ((mode === 'end' || mode === 'chapter-end') && (acts.J || acts.R || acts.X)) restartAfterEnd();
     if (mode === 'talk' && (acts.J || acts.K || acts.R || acts.X)) talkAdvance();
+    if (mode === 'card' && (acts.J || acts.K || acts.R || acts.X)) cardAdvance();
     for (const k in acts) acts[k] = 0;
     return;
   }
