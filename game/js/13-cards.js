@@ -7,25 +7,43 @@
 // ============================================================
 
 const CARDS = {
-  preface: {n:'برای کسی که بعد از من می‌آید', r:'', mood:0, intro:true, t:['اگر این دفتر به دستت رسیده، پس راه را تا این‌جا آمده‌ای. این‌ها را برای تو نوشته‌ام؛ برای روزی که دیگر فرصت ندارم چیزی را توضیح بدهم. شاید خودت باشی. شاید نسخه‌ای دیگر از من.','دشمن را دست‌کم نگیر. چیزی را که این‌جا ننوشته‌ام، با جانت یاد می‌گیری.']},
-  human:   {n:'آدم‌ها', r:'E', mood:0, t:['تفنگ دارند. از چیزی می‌ترسند که نمی‌فهمند. تا وقتی مجبور نشدی، درگیرشان نشو.','بیشترشان سرباز نیستند؛ فقط آدم‌هایی‌اند که به آن‌ها گفته‌اند چه کسی دشمن است.']},
-  bird:    {n:'پرنده‌ی زمان', r:'D', old:'E', mood:0, t:['اول جیغ می‌کشد، بعد شیرجه می‌زند. حواست به آسمان باشد؛ فرصت زیادی برای واکنش نمی‌گذارد.','صدایش را هنوز به خاطر دارم. چند شب با همان جیغ از خواب پریدم.']},
-  agent:   {n:'مأمور سرنوشت', r:'D', mood:0, t:['صورت ندارند. اسم ندارند. فقط دستور می‌گیرند و می‌کشند. دنبال نقطه‌ضعفشان بگرد.','نمی‌دانم چه چیزی از آن‌ها باقی مانده. شاید هیچ‌وقت چیزی نبوده‌اند.']},
-  shield:  {n:'سپردار', r:'C', old:'D', mood:1, t:['از روبه‌رو به سپرش ضربه نزن. باید دورش بزنی و از پشت حمله کنی.','سه بار اشتباه کردم. سه بار. هنوز صدای برخورد ضربه‌ها در دستم مانده است.']},
-  phantom: {n:'سایه', r:'B', old:'C', mood:1, t:['وقتی از دیدت ناپدید شد، مبارزه تمام نشده. پشت سرت را رها نکن.','فکر می‌کنی فرار کرده؟ نه. پشت سرت است. همیشه پشت سرت است.']},
-  lunger:  {n:'شکارچی', r:'B', mood:1, t:['پیش از جهشش مکث کوتاهی دارد. همان لحظه جاخالی بده؛ اگر صبر کنی دیر می‌شود.','یک بار غافلگیرم کرد. فقط یک بار... اما هنوز آن لحظه را می‌بینم.']},
-  slower:  {n:'زمان‌بند', r:'A', old:'B', mood:1, t:['گلوله‌ی آبی‌اش زمان را کند می‌کند. مسیرش را بخوان و نگذار به تو برسد.','یک لحظه دیدمش — و آن لحظه دیگر مال من نبود.']},
-  hunter:  {n:'شکارچیِ زمان‌بند', r:'S', old:'A', mood:1, t:['هم جهش می‌کند، هم با گلوله‌ی آبی زمان را مختل می‌کند. فاصله را حفظ کن.','دیگر نمی‌خواهم فرار کنم. باید قبل از آن‌که فرصت کند، متوقفش کنم.']},
-  kian:    {n:'کیان', r:'S', mood:1, t:['سه حرکت را پشت سر هم تکرار می‌کند: ضربه‌ی سریع، ضربه‌ی سنگین، موج شمشیر. ترتیب را فراموش نکن.','الگویش را حفظ کرده‌ام. این بار قرار نیست غافلگیر شوم.']},
-  dog:     {n:'سگِ خندانور', r:'B', mood:2, t:['تا این سگ زنده است، صاحبش آسیب نمی‌بیند. اول راهش را باز کن.','حتی این حیوان هم باید جلوی من بایستد؟ کنار برو... فقط کنار برو!']},
-  khand:   {n:'خندانور', r:'SS', old:'S', mood:2, t:['سگش را از سر راه بردار. تا وقتی آن حیوان کنارش است، به خودش نمی‌رسی.','باز هم می‌خندد. بعد از هر ضربه همان لبخند... یک روز پاکش می‌کنم.']},
-  mirror:  {n:'آینه', r:'A', mood:2, t:['حرکتش را با دقت نگاه کن؛ چیزی که می‌بینی ممکن است همان چیزی نباشد که روبه‌رویت ایستاده.','برای یک لحظه خودم را دیدم. نه... آن من نبود. چرا صورتم را داشت؟'], aliases:['mirror','reflector']},
-  reviver: {n:'احیاگر', r:'A', mood:2, t:['تا وقتی فرصت پیدا کند، دشمن افتاده را دوباره به میدان برمی‌گرداند. اول او را از بازی خارج کن.','هر بار که فکر می‌کنم تمام شد، دوباره بلند می‌شوند. دیگر از دیدنشان خسته‌ام.'], aliases:['reviver','healer','resurrector']},
-  phoenix: {n:'ققنوس زمان', r:'SS', mood:3, t:['کشتمش. دیدم افتاد. تمام شد... نه. دوباره بلند شد.','چند بار؟ چند بار باید بکشمش؟ هر بار قوی‌تر. هر بار نزدیک‌تر.','دیگر راه‌حل نمی‌خواهم. فقط... خاموش شو. برای همیشه.'], note:'اگر این را می‌خوانی... باز هم نتوانستم. چندمین بار است؟'},
-  lockman: {n:'قفل‌زن', r:'S', mood:4, t:['در را بست. راه را بست. همه‌چیز را بست.','باز کن. باز کن. باز کن لعنتی!','کلید کجاست؟ من کلید را داشتم... یا نداشتم؟'], aliases:['lockman','locksmith','locker']},
-  shervin2:{n:'شروین ۲', r:'SSS', mood:4, placeholder:true, t:['او هم من است. باید باشد. همان حرکت‌ها... همان اشتباه‌ها...','نه. نه، نه. اگر او من است، پس کدام‌مان باید زنده بماند؟'], aliases:['shervin2','shervin_2','s2']},
-  god:     {n:'خدای زمان', r:'GOD', mood:5, placeholder:true, torn:true, t:['زمان از او شروع نمی‌شود. زمان به او ختم می‌شود.','من دیگر چیزی برای از دست دادن ندارم. حتی اگر تمام جهان را...'], aliases:['god','timegod','god_of_time']},
-  shervin1:{n:'شروین ۱', r:'X100', mood:5, torn:true, blank:true, reserved:true, t:[]}
+  // مقدمه: این دفتر عمداً برای شروین ۳۲۵ نوشته شده است.
+  preface: {n:'برای شروین ۳۲۵', r:'', mood:0, t:[
+    'اگر این دفتر به دستت رسیده، یعنی بالاخره به همان راهی رسیده‌ای که من رفتم. این نوشته‌ها را برای تو گذاشته‌ام؛ نه برای اینکه به‌جای تو بجنگم، برای اینکه اشتباه‌های من را تکرار نکنی.',
+    'شاید فکر کنی همه‌چیز را می‌دانی. من هم همین فکر را می‌کردم. دشمن‌ها را نگاه کن، الگوهایشان را یاد بگیر و هر چیزی را که می‌فهمی بنویس. به حافظه و زمان اعتماد نکن.'
+  ]},
+
+  // فصل اول: شروین هنوز منطقی، دقیق و تا حدی دلسوز است.
+  human:   {n:'آدم‌ها', r:'E', mood:0, t:['بعضی‌هایشان تفنگ دارند. فکر می‌کنند تو خطرناکی. تا وقتی مجبور نشدی، درگیرشان نشو.', 'همه‌شان دشمن نیستند. این را فراموش نکن؛ حتی وقتی خودشان فراموش کرده‌اند.']},
+  bird:    {n:'پرنده‌ی زمان', r:'D', old:'E', mood:0, t:['اول جیغ می‌کشد، بعد شیرجه می‌زند. صدایش را بشنو؛ قبل از حمله فرصت کوتاهی داری.', 'از بالا مراقب است. اگر فقط به روبه‌رو نگاه کنی، دیر متوجهش می‌شوی.']},
+  agent:   {n:'مأمور سرنوشت', r:'D', mood:0, t:['صورت ندارند؛ فقط دستور دارند. بعضی‌هایشان از فاصله شلیک می‌کنند، پس بی‌گدار جلو نرو.', 'نمی‌دانم چه چیزی از آن‌ها باقی مانده. شاید هیچ‌وقت چیزی جز دستور نبوده‌اند.']},
+  shield:  {n:'سپردار', r:'C', old:'D', mood:1, t:['از روبه‌رو حمله نکن. سپرش ضربه را می‌گیرد. دورش بزن و از پشت امتحان کن.', 'سه بار اشتباه کردم. سه بار. کاش زودتر نوشته بودمش.']},
+  phantom: {n:'سایه', r:'B', old:'C', mood:1, t:['وقتی ناپدید شد، مبارزه تمام نشده. پشت سرت را بررسی کن؛ معمولاً همان‌جاست.', 'چشم‌های سرخش را دنبال کن. دیدنش آسان نیست، اما ندیدنش بدتر است.']},
+  lunger:  {n:'شکارچی', r:'B', mood:1, t:['پیش از جهش مکث کوتاهی دارد. همان لحظه آماده‌ی جاخالی باش؛ بعد از فرودش فرصت حمله داری.', 'یک بار غافلگیرم کرد. فقط یک بار. هنوز آن لحظه را به یاد دارم.']},
+  slower:  {n:'زمان‌بند', r:'A', old:'B', mood:1, t:['گلوله‌ی آبی‌اش زمانت را کند می‌کند. مسیرش را بخوان و پیش از برخورد جاخالی بده.', 'یک لحظه گیرش افتادم. یک لحظه... اما انگار تمام عمرم طول کشید.']},
+  hunter:  {n:'شکارچیِ زمان‌بند', r:'S', old:'A', mood:1, t:['هم جهش می‌کند، هم با گلوله‌ی آبی سرعتت را می‌گیرد. فاصله را حفظ کن و اول حمله‌ی جهشی‌اش را رد کن.', 'دیگر نمی‌خواهم فقط فرار کنم. باید راهی پیدا کنم که قبل از او ضربه بزنم.']},
+
+  // باس مرحله اول: کیان؛ هنوز هدفمند و کنترل‌شده.
+  kian:    {n:'کیان', r:'S', mood:1, t:['سه حرکت را پشت سر هم انجام می‌دهد: ضربه‌ی سریع، ضربه‌ی سنگین و موج شمشیر. ترتیبشان را به خاطر بسپار.', 'بعد از هر رشته حمله مکث می‌کند. همان چند لحظه تنها فرصت توست. این بار آماده‌ام.']},
+
+  // فصل دوم: خشم شخصی آشکار می‌شود، اما هنوز منطق باقی است.
+  dog:     {n:'سگِ خندانور', r:'B', mood:2, t:['تا وقتی سگ زنده است، صاحبش آسیب نمی‌بیند. اول باید راه را برای رسیدن به خود خندانور باز کنی.', 'می‌دانم فقط از صاحبش محافظت می‌کند. اما هر بار که جلویم می‌ایستد...']},
+  khand:   {n:'خندانور', r:'SS', old:'S', mood:2, t:['اول سگش را از سر راه بردار. تا وقتی کنارش است، نمی‌توانی درست به خودش ضربه بزنی.', 'باز هم می‌خندد. بعد از هر ضربه همان خنده. نمی‌فهمم چه چیزی در این کار برایش خنده‌دار است.', 'یک روز آن لبخند محو می‌شود. باید بشود.']},
+  mirror:  {n:'آینه', r:'A', mood:2, t:['حرکتش را با دقت نگاه کن. چیزی که می‌بینی ممکن است بازتاب تو باشد، نه خود دشمن. پیش از حمله مطمئن شو کدام تصویر واقعی است.', 'برای یک لحظه خودم را دیدم. همان زخم، همان نگاه... نه. آن من نبود.']},
+  reviver: {n:'احیاگر', r:'A', mood:2, t:['اگر دشمنی را از پا انداختی و احیاگر هنوز آزاد است، مراقب باش؛ ممکن است دوباره او را به میدان برگرداند. اول احیاگر را متوقف کن.', 'هر بار که فکر می‌کنم تمام شده، دوباره بلند می‌شوند. این چرخه باید جایی تمام شود.']},
+
+  // از ققنوس به بعد، نوشته‌ها از گزارش دقیق به وسواس و جنون می‌رسند.
+  phoenix: {n:'ققنوس زمان', r:'SS', mood:3, t:['کشتمش. دیدم افتاد. این بار مطمئن بودم. پس چرا دوباره بلند شد؟', 'هر بار قوی‌تر برمی‌گردد. چند بار؟ چند بار باید تکرار شود؟', 'نه. دیگر کافی است. راهی باید باشد. باید باشد. باید—'], note:'اگر این را می‌خوانی... من باز هم نتوانستم. چندمین بار است؟'},
+  lockman: {n:'قفل‌زن', r:'S', mood:4, t:['در را بست. راه را بست. همه‌چیز را بست. من وقت ندارم. کلید را پیدا کن. بشکنش. فرقی نمی‌کند.', 'باز کن. باز کن. باز کن لعنتی!', 'اگر راهی نمانده باشد، خودم راه را می‌سازم. با هر چیزی که لازم باشد.'], note:'هیچ دری نباید بتواند جلوی من را بگیرد.'},
+
+  // باس فصل چهارم؛ تا زمان نهایی شدن دشمن، متن و تصویر عمداً جای‌نگه‌دارند.
+  shervin2:{n:'شروین ۲', r:'SSS', mood:4, reserved:true, t:['او هم من است. باید باشد. همان حرکت‌ها... همان اشتباه‌ها...', 'نه. اگر او من است، پس چرا هنوز ایستاده؟ چرا فقط یکی از ما باید بماند؟'], note:'بعداً باید این صفحه را کامل کنم.'},
+
+  // باس فصل پنجم؛ جای‌نگه‌دار روایی و رتبه‌ای.
+  god:     {n:'خدای زمان', r:'GOD', mood:5, reserved:true, t:['زمان از او شروع نمی‌شود. به او ختم می‌شود. این را حالا می‌فهمم.', 'دیگر چیزی برای از دست دادن ندارم. اگر جهان باید بهایش را بدهد...'], note:'نه عقب‌نشینی. نه بخشش. نه پایان برای من.'},
+
+  // شروین ۱ یک کارت دشمن عادی نیست؛ صفحه‌ی ویژه و فعلاً خالی می‌ماند.
+  shervin1:{n:'شروین ۱', r:'X100', mood:5, reserved:true, blank:true, t:[]}
 };
 
 const HAND = "'Aref Ruqaa', Vazirmatn, serif";
@@ -47,11 +65,12 @@ function cardKey(e) {
   if (e.khand) return 'khand';
   if (e.dog) return 'dog';
   if (e.phoenix) return 'phoenix';
-  if (e.mirror || e.reflector) return 'mirror';
-  if (e.reviver || e.healer || e.resurrector) return 'reviver';
-  if (e.lockman || e.locksmith || e.locker) return 'lockman';
-  if (e.shervin2 || e.shervin_2 || e.s2) return 'shervin2';
-  if (e.god || e.timegod || e.god_of_time) return 'god';
+  // فقط نام‌کلیدهای صریح؛ از aliasهای حدسی استفاده نمی‌کنیم.
+  if (e.mirror) return 'mirror';
+  if (e.reviver) return 'reviver';
+  if (e.lockman) return 'lockman';
+  if (e.shervin2) return 'shervin2';
+  if (e.god) return 'god';
   if (e.fly) return 'bird';
   if (e.shield) return 'shield';
   if (e.phantom) return 'phantom';
@@ -71,6 +90,11 @@ function openCards() {
   cardQueue = [];
   if (mode !== 'play' && mode !== 'talk') return;
 
+  // مقدمه فقط یک بار و پیش از نخستین کارت دشمن نمایش داده می‌شود.
+  if (CARDS.preface && !seenCards.has('preface')) {
+    cardQueue.push('preface');
+  }
+
   for (const e of enemies) {
     const k = cardKey(e);
     if (!seenCards.has(k) && !cardQueue.includes(k)) {
@@ -89,7 +113,7 @@ function openCards() {
 }
 
 function cardAdvance() {
-  if (mode !== 'card' || cardT < 30) return;
+  if (mode !== 'card' || cardT < 30 || !cardQueue.length) return;
 
   seenCards.add(cardQueue.shift());
 
@@ -230,7 +254,7 @@ function notebookPageTexture(x, y, w, h, mood) {
 
 function drawNotebookScribbles(x, y, w, h, mood, pageSide, cardKeyName) {
   // تراکم نوشته‌های انگلیسی: متن‌ها عمداً ریز و پیوسته‌اند و نقش بافت بصری دارند.
-  const lines = [
+  const calmLines = [
     'the same sound again and again / keep the sequence in mind',
     'I have seen this before but the details refuse to stay',
     'observe the movement first / do not waste another attempt',
@@ -248,30 +272,59 @@ function drawNotebookScribbles(x, y, w, h, mood, pageSide, cardKeyName) {
     'I need to understand what they are protecting',
     'the same question returns whenever I close my eyes'
   ];
+  const brokenLines = [
+    'again again again / it stood up / I saw it fall',
+    'how many times / how many / I stopped counting',
+    'not dead / never dead / make it stay down',
+    'the sound is still here / inside / behind my eyes',
+    'there is no pattern / there must be / find it',
+    'I remember this page / I remember writing this page',
+    'no door / no lock / no rule can keep me here',
+    'if it returns then I will return / again / again',
+    'do not stop / do not think / do not let it rise',
+    'I can do what they could not / I can / I can',
+    'the clock is wrong / the clock is lying',
+    'one more time / just one more / no more after this'
+  ];
+  const lines = mood >= 3 ? brokenLines : calmLines;
 
-  // دو فضای خالی نامنظم در هر صفحه برای نقاشی زغالی آینده.
-  // این نواحی عمداً قاب ندارند؛ فقط لبه‌های بسیار کم‌رنگ کاغذی دارند.
+  // برای هر کارت و هر سمت دفتر، ۲ یا ۳ فضای خالی با جایگاه متفاوت ساخته می‌شود.
+  // مقدار seed ثابت است؛ بنابراین محل فضاها در هر فریم نمی‌پرد.
+  const seedText = String(cardKeyName || 'page') + ':' + pageSide;
   let seed = 2166136261;
-  const seedText = String(cardKeyName || 'page') + pageSide;
   for (let i = 0; i < seedText.length; i++) {
     seed ^= seedText.charCodeAt(i);
     seed = Math.imul(seed, 16777619);
   }
-  const rand = () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
+  const random = () => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return (seed >>> 0) / 4294967296;
   };
-  const zones = [];
-  const zoneCount = 2 + (rand() > 0.43 ? 1 : 0);
-  for (let i = 0; i < zoneCount; i++) {
-    const zw = w * (0.20 + rand() * 0.12);
-    const zh = h * (0.13 + rand() * 0.10);
-    zones.push({
-      x: x + 12 + rand() * Math.max(1, w - zw - 24),
-      y: y + 45 + rand() * Math.max(1, h - zh - 85),
-      w: zw, h: zh
-    });
+
+  const candidates = [
+    {x:0.08, y:0.14, w:0.31, h:0.15},
+    {x:0.55, y:0.15, w:0.31, h:0.15},
+    {x:0.10, y:0.31, w:0.30, h:0.13},
+    {x:0.57, y:0.30, w:0.29, h:0.13},
+    {x:0.28, y:0.23, w:0.32, h:0.14},
+    {x:0.18, y:0.34, w:0.31, h:0.11}
+  ];
+
+  // Fisher-Yates با مولد ثابت برای انتخاب ۲ یا ۳ محل.
+  for (let i = candidates.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
   }
+
+  const zoneCount = 2 + (random() > 0.48 ? 1 : 0);
+  const zones = candidates.slice(0, zoneCount).map(z => ({
+    x: x + w * z.x,
+    y: y + h * z.y,
+    w: w * z.w,
+    h: h * z.h
+  }));
 
   const inZone = (px, py) => zones.some(z =>
     px > z.x - 5 &&
@@ -363,11 +416,15 @@ function drawNotebookScribbles(x, y, w, h, mood, pageSide, cardKeyName) {
 
     X.font = `${mood >= 2 ? 11 : 9}px ${ENGLISH_HAND}`;
 
-    const marginWords = mood >= 3
-      ? ['NO MORE', 'WHY?', 'again...']
-      : mood === 2
-        ? ['not again', 'I know', 'why him?']
-        : ['remember', 'check this', 'careful'];
+    const marginWords = mood >= 5
+      ? ['NO END', 'MINE', 'NOTHING LEFT', 'AGAIN AGAIN']
+      : mood >= 4
+        ? ['OPEN IT', 'NO MORE RULES', 'I WILL', 'BREAK IT']
+        : mood >= 3
+          ? ['NOT AGAIN', 'HOW MANY?', 'STAY DEAD', 'AGAIN...']
+          : mood === 2
+            ? ['not again', 'I know', 'why him?']
+            : ['remember', 'check this', 'careful'];
 
     marginWords.forEach((s, i) => {
       const sx = x + 17 + ((i * 113 + 23) % (w - 45));
@@ -411,7 +468,7 @@ function drawNotebookScribbles(x, y, w, h, mood, pageSide, cardKeyName) {
   X.restore();
 }
 
-function drawNotebookSpread(mood, card) {
+function drawNotebookSpread(mood) {
   const margin = 35;
 
   const bookX = margin;
@@ -471,8 +528,6 @@ function drawNotebookSpread(mood, card) {
   notebookPageTexture(leftX, pageY, pageW, pageH, mood);
   notebookPageTexture(rightX, pageY, pageW, pageH, mood);
 
-  const c = card || CARDS[cardQueue[0]];
-
   // عطف، فرورفتگی کاغذ و سایه‌ی طبیعی میان صفحات
   const spine = bookX + half;
 
@@ -490,8 +545,10 @@ function drawNotebookSpread(mood, card) {
 
   // هر دو صفحه از نوشته‌های انگلیسی ریز و پیوسته پر می‌شوند.
   // فضاهای خالی فقط برای نقاشی‌های زغالی آینده نگه داشته شده‌اند.
-  drawNotebookScribbles(leftX, pageY, pageW, pageH, mood, 'left', c && c.n);
-  drawNotebookScribbles(rightX, pageY, pageW, pageH, mood, 'right', c && c.n);
+  drawNotebookScribbles(leftX, pageY, pageW, pageH, mood, 'left', cardQueue[0]);
+  drawNotebookScribbles(rightX, pageY, pageW, pageH, mood, 'right', cardQueue[0]);
+
+  const c = CARDS[cardQueue[0]];
 
   if (!c) {
     X.restore();
@@ -548,11 +605,11 @@ function drawNotebookSpread(mood, card) {
     : 'rgba(65,48,32,0.62)';
 
   X.font = `15px ${HAND}`;
-  X.fillText(c.intro ? 'یادداشت آغازین' : 'دفتر مشاهدات', leftTextX, pageY + 31);
+  X.fillText('دفتر مشاهدات', leftTextX, pageY + 31);
 
   X.restore();
 
-  if (notes[0] && !c.blank) {
+  if (notes[0]) {
     noteStyle(
       notes[0],
       leftTextX - 3,
@@ -574,53 +631,56 @@ function drawNotebookSpread(mood, card) {
     : 'rgba(60,45,30,0.62)';
 
   X.font = `14px ${HAND}`;
-  X.fillText(c.intro ? 'برای شروین ۳۲۵' : 'یادداشت شخصی', rightTextX, pageY + 31);
+  X.fillText('یادداشت شخصی', rightTextX, pageY + 31);
 
   X.fillStyle = ink;
   X.font = `${mood >= 2 ? 'bold ' : ''}27px ${HAND}`;
-  if (!c.blank) X.fillText(c.n, rightTextX, pageY + 68);
+  X.fillText(c.n, rightTextX, pageY + 68);
 
   X.restore();
 
   // رتبه به شکل دست‌نویس؛ رتبه‌ی قبلی واقعاً خط می‌خورد.
-  X.save();
+  // مقدمه رتبه ندارد، پس برایش رتبه‌ی ساختگی نمایش نمی‌دهیم.
+  if (c.r) {
+    X.save();
 
-  X.direction = 'ltr';
-  X.textAlign = 'left';
+    X.direction = 'ltr';
+    X.textAlign = 'left';
 
-  X.fillStyle = mood >= 2
-    ? 'rgba(105,25,22,0.84)'
-    : 'rgba(75,48,29,0.78)';
+    X.fillStyle = mood >= 2
+      ? 'rgba(105,25,22,0.84)'
+      : 'rgba(75,48,29,0.78)';
 
-  X.font = `italic ${mood >= 2 ? 18 : 16}px ${ENGLISH_HAND}`;
+    X.font = `italic ${mood >= 2 ? 18 : 16}px ${ENGLISH_HAND}`;
 
-  const rankY = pageY + 91;
+    const rankY = pageY + 91;
 
-  if (c.r) X.fillText('Danger: ' + c.r, rightX + 22, rankY);
+    X.fillText('Danger: ' + c.r, rightX + 22, rankY);
 
-  if (c.old) {
-    const oldX = rightX + 140;
+    if (c.old) {
+      const oldX = rightX + 140;
 
-    X.font = `italic 14px ${ENGLISH_HAND}`;
-    X.fillStyle = 'rgba(75,48,29,0.65)';
-    X.fillText(c.old, oldX, rankY - 1);
+      X.font = `italic 14px ${ENGLISH_HAND}`;
+      X.fillStyle = 'rgba(75,48,29,0.65)';
+      X.fillText(c.old, oldX, rankY - 1);
 
-    X.strokeStyle = mood >= 2
-      ? 'rgba(125,20,20,0.9)'
-      : 'rgba(110,45,30,0.8)';
+      X.strokeStyle = mood >= 2
+        ? 'rgba(125,20,20,0.9)'
+        : 'rgba(110,45,30,0.8)';
 
-    X.lineWidth = mood >= 2 ? 2 : 1.4;
+      X.lineWidth = mood >= 2 ? 2 : 1.4;
 
-    X.beginPath();
-    X.moveTo(oldX - 2, rankY - 8);
-    X.lineTo(oldX + 22, rankY + 1);
-    X.stroke();
+      X.beginPath();
+      X.moveTo(oldX - 2, rankY - 8);
+      X.lineTo(oldX + 22, rankY + 1);
+      X.stroke();
+    }
+
+    X.restore();
   }
 
-  X.restore();
-
   // یادداشت دوم و سوم
-  if (notes[1] && !c.blank) {
+  if (notes[1]) {
     noteStyle(
       notes[1],
       rightTextX - 2,
@@ -631,7 +691,7 @@ function drawNotebookSpread(mood, card) {
     );
   }
 
-  if (notes[2] && !c.blank) {
+  if (notes[2]) {
     noteStyle(
       notes[2],
       rightTextX - 3,
@@ -682,32 +742,6 @@ function drawNotebookSpread(mood, card) {
   }
 
   // راهنمای ورق زدن بیرون از خود دفتر
-  // صفحه‌ی کنده‌شده/ناقص برای GOD و X100
-  if (c.torn) {
-    X.save();
-    X.strokeStyle = 'rgba(67,38,27,0.62)';
-    X.lineWidth = 2;
-    X.setLineDash([3, 2]);
-    X.beginPath();
-    X.moveTo(rightX + pageW - 9, pageY + 8);
-    X.lineTo(rightX + pageW - 5, pageY + pageH * 0.28);
-    X.lineTo(rightX + pageW - 13, pageY + pageH * 0.32);
-    X.lineTo(rightX + pageW - 4, pageY + pageH * 0.39);
-    X.lineTo(rightX + pageW - 10, pageY + pageH * 0.48);
-    X.stroke();
-    X.setLineDash([]);
-    X.restore();
-  }
-  if (c.blank) {
-    X.save();
-    X.direction = 'rtl';
-    X.textAlign = 'right';
-    X.fillStyle = 'rgba(75,30,25,0.52)';
-    X.font = `italic 18px ${HAND}`;
-    X.fillText('این صفحه را نباید پر می‌کردم...', rightTextX, pageY + pageH * 0.72);
-    X.restore();
-  }
-
   X.textAlign = 'center';
   X.font = '13px Vazirmatn';
 
@@ -729,5 +763,5 @@ function drawCard() {
 
   if (!c) return;
 
-  drawNotebookSpread(c.mood || 0, c);
+  drawNotebookSpread(c.mood || 0);
 }
