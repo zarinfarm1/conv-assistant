@@ -64,7 +64,6 @@ function resetCards() {
 
 function openCards() {
   cardQueue = [];
-
   if (mode !== 'play' && mode !== 'talk') return;
 
   for (const e of enemies) {
@@ -79,10 +78,8 @@ function openCards() {
   cardReturn = mode;
   mode = 'card';
   cardT = 0;
-
   cardPadWasHidden = PAD.classList.contains('hide');
   PAD.classList.add('hide');
-
   releaseInputs();
 }
 
@@ -102,10 +99,7 @@ function cardAdvance() {
   if (cardQueue.length) return;
 
   mode = cardReturn;
-
-  if (!cardPadWasHidden) {
-    PAD.classList.remove('hide');
-  }
+  if (!cardPadWasHidden) PAD.classList.remove('hide');
 }
 
 function notebookText(text, x, y, maxW, lineH) {
@@ -137,7 +131,6 @@ function notebookPageTexture(x, y, w, h, mood) {
   X.fillRect(x, y, w, h);
 
   const shade = X.createLinearGradient(x, y, x + w, y + h);
-
   shade.addColorStop(0, 'rgba(255,248,220,0.22)');
   shade.addColorStop(1, 'rgba(65,35,15,0.19)');
 
@@ -166,13 +159,11 @@ function notebookPageTexture(x, y, w, h, mood) {
 
     X.beginPath();
     X.ellipse(
-      px,
-      py,
+      px, py,
       3 + (i % 5) * 2,
       2 + (i % 3) * 2,
       i * 0.4,
-      0,
-      TAU
+      0, TAU
     );
     X.fill();
   }
@@ -197,15 +188,15 @@ function notebookPageTexture(x, y, w, h, mood) {
   X.lineTo(x + 48, y + h - 12);
   X.stroke();
 
-  // لکه خون فقط از مرحله دوم به بعد؛ در مرحله سوم پررنگ‌تر و نامنظم‌تر.
+  // لکه خون فقط از مرحله دوم به بعد
   if (mood >= 2) {
     const blood = mood >= 3
       ? 'rgba(92,13,18,0.23)'
       : 'rgba(112,25,22,0.13)';
 
     X.fillStyle = blood;
-
     X.beginPath();
+
     X.ellipse(
       x + w - 42,
       y + h - 48,
@@ -215,11 +206,11 @@ function notebookPageTexture(x, y, w, h, mood) {
       0,
       TAU
     );
+
     X.fill();
 
     for (let i = 0; i < (mood >= 3 ? 9 : 3); i++) {
       X.beginPath();
-
       X.arc(
         x + w - 50 + i * 7,
         y + h - 30 + (i % 3) * 5,
@@ -227,60 +218,198 @@ function notebookPageTexture(x, y, w, h, mood) {
         0,
         TAU
       );
-
       X.fill();
     }
   }
 }
 
-function drawNotebookScribbles(x, y, w, mood) {
-  // تکه‌نوشته‌های انگلیسی حاشیه‌ای؛ مکمل‌اند و متن اصلی فارسی را نمی‌پوشانند.
-  const scraps = mood === 0
-    ? ['keep moving...', 'there must be a way', 'remember the pattern']
-    : mood === 1
-      ? ['not again', 'why is this so hard?', 'I need another way']
-      : mood === 2
-        ? ['I HATE THAT LAUGH', 'no more warnings', 'make it stop']
-        : ['DIE. STAY DEAD.', 'WHY WONT IT END', 'I CANT DO THIS AGAIN'];
-
-  X.save();
-
-  X.direction = 'ltr';
-  X.textAlign = 'left';
-  X.font = `${mood >= 2 ? 16 : 13}px ${ENGLISH_HAND}`;
-
-  X.fillStyle = mood >= 3
-    ? 'rgba(105,20,20,0.58)'
-    : mood >= 2
-      ? 'rgba(100,35,25,0.42)'
-      : 'rgba(55,43,32,0.34)';
-
-  const positions = [
-    [x + 72, y + 38],
-    [x + w - 190, y + 42],
-    [x + 72, y + 16]
+function drawNotebookScribbles(x, y, w, h, mood, pageSide) {
+  // تراکم نوشته‌های انگلیسی: متن‌ها عمداً ریز و پیوسته‌اند و نقش بافت بصری دارند.
+  const lines = [
+    'the same sound again and again / keep the sequence in mind',
+    'I have seen this before but the details refuse to stay',
+    'observe the movement first / do not waste another attempt',
+    'there is always a reason behind the pattern / find it',
+    'the light changes before the attack / perhaps that matters',
+    'I should write this down before the memory disappears',
+    'not the first time / certainly not the last time',
+    'something is wrong with the way time moves around them',
+    'count the steps / watch the hands / listen carefully',
+    'I cannot trust what I remember anymore',
+    'a different approach may reveal what I missed',
+    'the answer must be here somewhere between these lines',
+    'do not confuse fear with caution / stay focused',
+    'every failure leaves a mark / every mark is a warning',
+    'I need to understand what they are protecting',
+    'the same question returns whenever I close my eyes'
   ];
 
-  scraps.forEach((s, i) => {
-    X.save();
+  // دو فضای خالی نامنظم در هر صفحه برای نقاشی زغالی آینده.
+  // این نواحی عمداً قاب ندارند؛ فقط لبه‌های بسیار کم‌رنگ کاغذی دارند.
+  const zones = pageSide === 'left'
+    ? [
+        {
+          x: x + w * 0.10,
+          y: y + h * 0.20,
+          w: w * 0.31,
+          h: h * 0.25
+        },
+        {
+          x: x + w * 0.53,
+          y: y + h * 0.59,
+          w: w * 0.34,
+          h: h * 0.25
+        }
+      ]
+    : [
+        {
+          x: x + w * 0.12,
+          y: y + h * 0.19,
+          w: w * 0.30,
+          h: h * 0.19
+        },
+        {
+          x: x + w * 0.56,
+          y: y + h * 0.51,
+          w: w * 0.30,
+          h: h * 0.17
+        }
+      ];
 
-    X.translate(positions[i][0], positions[i][1]);
-    X.rotate((i - 1) * (mood >= 2 ? -0.055 : 0.025));
+  const inZone = (px, py) => zones.some(z =>
+    px > z.x - 5 &&
+    px < z.x + z.w + 5 &&
+    py > z.y - 7 &&
+    py < z.y + z.h + 7
+  );
 
-    X.fillText(s, 0, 0);
+  X.save();
+  X.direction = 'ltr';
+  X.textAlign = 'left';
+  X.textBaseline = 'alphabetic';
 
-    X.restore();
-  });
+  const baseAlpha = mood === 0
+    ? 0.48
+    : mood === 1
+      ? 0.52
+      : mood === 2
+        ? 0.57
+        : 0.63;
 
-  if (mood >= 2) {
-    X.strokeStyle = 'rgba(100,25,20,0.45)';
-    X.lineWidth = mood >= 3 ? 2.2 : 1.4;
+  const ink = mood >= 3
+    ? `rgba(48,24,22,${baseAlpha})`
+    : mood >= 2
+      ? `rgba(56,37,29,${baseAlpha})`
+      : `rgba(48,42,34,${baseAlpha})`;
+
+  let row = 0;
+
+  for (let py = y + 22; py < y + h - 12; py += 15 + (row % 3)) {
+    const offset = (row % 2) * 11 + (row % 4) * 3;
+    let px = x + 12 + offset;
+
+    while (px < x + w - 13) {
+      const phrase = lines[
+        (row * 3 + Math.floor(px / 37) + (pageSide === 'right' ? 5 : 0)) % lines.length
+      ];
+
+      const cut = 15 + ((row * 11 + Math.floor(px)) % 34);
+      const fragment = phrase.slice(0, Math.min(phrase.length, cut));
+
+      if (!inZone(px, py)) {
+        X.save();
+        X.translate(px, py);
+        X.rotate(((row % 5) - 2) * (mood >= 2 ? 0.012 : 0.007));
+
+        X.font = `${8 + ((row + Math.floor(px)) % 3)}px ${ENGLISH_HAND}`;
+        X.fillStyle = ink;
+        X.fillText(fragment, 0, 0);
+
+        X.restore();
+      }
+
+      px += 83 + ((row * 13 + Math.floor(px)) % 37);
+    }
+
+    row++;
+  }
+
+  // ردّ مداد و حاشیه‌نویسی‌های پراکنده
+  X.strokeStyle = mood >= 3
+    ? 'rgba(105,24,22,0.42)'
+    : 'rgba(67,48,35,0.28)';
+
+  X.lineWidth = mood >= 2 ? 1.15 : 0.75;
+
+  for (let i = 0; i < (mood >= 2 ? 9 : 5); i++) {
+    const sx = x + 18 + ((i * 71 + 29) % (w - 36));
+    const sy = y + 18 + ((i * 53 + 17) % (h - 36));
+
+    if (inZone(sx, sy)) continue;
 
     X.beginPath();
-    X.moveTo(x + 65, y + 43);
-    X.lineTo(x + 215, y + 37);
+    X.moveTo(sx, sy);
+    X.quadraticCurveTo(
+      sx + 8,
+      sy - 5 - (i % 4),
+      sx + 20 + (i % 7),
+      sy + 2
+    );
     X.stroke();
   }
+
+  // لکه‌های جوهر و حاشیه‌نویسی‌ها
+  if (mood >= 1) {
+    X.fillStyle = mood >= 3
+      ? 'rgba(105,20,20,0.48)'
+      : 'rgba(76,45,33,0.30)';
+
+    X.font = `${mood >= 2 ? 11 : 9}px ${ENGLISH_HAND}`;
+
+    const marginWords = mood >= 3
+      ? ['NO MORE', 'WHY?', 'again...']
+      : mood === 2
+        ? ['not again', 'I know', 'why him?']
+        : ['remember', 'check this', 'careful'];
+
+    marginWords.forEach((s, i) => {
+      const sx = x + 17 + ((i * 113 + 23) % (w - 45));
+      const sy = y + h - 17 - i * 19;
+
+      if (!inZone(sx, sy)) {
+        X.save();
+        X.translate(sx, sy);
+        X.rotate((i - 1) * 0.045);
+        X.fillText(s, 0, 0);
+        X.restore();
+      }
+    });
+  }
+
+  // لبه‌ی محو محل نقاشی‌ها؛ نه قاب گرافیکی و نه تصویر آماده.
+  zones.forEach(z => {
+    X.save();
+
+    X.strokeStyle = mood >= 3
+      ? 'rgba(75,35,28,0.16)'
+      : 'rgba(80,65,48,0.13)';
+
+    X.lineWidth = 0.8;
+    X.setLineDash([2, 4]);
+
+    X.beginPath();
+    X.moveTo(z.x + 5, z.y + 2);
+    X.lineTo(z.x + z.w - 8, z.y);
+    X.lineTo(z.x + z.w, z.y + z.h * 0.45);
+    X.lineTo(z.x + z.w - 4, z.y + z.h - 3);
+    X.lineTo(z.x + 9, z.y + z.h);
+    X.lineTo(z.x, z.y + z.h * 0.55);
+    X.closePath();
+    X.stroke();
+
+    X.setLineDash([]);
+    X.restore();
+  });
 
   X.restore();
 }
@@ -303,49 +432,67 @@ function drawNotebookSpread(mood) {
   const pageW = half - 7;
 
   X.save();
-
   X.setTransform(DPR, 0, 0, DPR, 0, 0);
 
   X.fillStyle = '#090706';
   X.fillRect(0, 0, W, H);
 
-  // سایه و جلد؛ دفتر باز است، نه یک کارت شناور.
-  X.shadowColor = 'rgba(0,0,0,0.8)';
-  X.shadowBlur = 24;
+  // جلد چرمی و سایه‌ی سنگین دفتر
+  X.shadowColor = 'rgba(0,0,0,0.82)';
+  X.shadowBlur = 25;
   X.shadowOffsetY = 9;
 
-  X.fillStyle = mood >= 3 ? '#21120f' : '#302016';
+  X.fillStyle = mood >= 3 ? '#1b100e' : '#302016';
 
   X.beginPath();
-  X.roundRect(bookX - 7, bookY - 5, bookW + 14, bookH + 10, 7);
+  X.roundRect(
+    bookX - 8,
+    bookY - 6,
+    bookW + 16,
+    bookH + 12,
+    8
+  );
   X.fill();
 
   X.shadowBlur = 0;
   X.shadowOffsetY = 0;
 
+  // لبه‌های فرسوده‌ی جلد
+  X.strokeStyle = 'rgba(190,151,105,0.30)';
+  X.lineWidth = 1.2;
+
+  X.beginPath();
+  X.roundRect(
+    bookX - 4,
+    bookY - 2,
+    bookW + 8,
+    bookH + 4,
+    6
+  );
+  X.stroke();
+
   notebookPageTexture(leftX, pageY, pageW, pageH, mood);
   notebookPageTexture(rightX, pageY, pageW, pageH, mood);
 
-  // عطف دفتر و سایه‌ی طبیعی میان دو صفحه
+  // عطف، فرورفتگی کاغذ و سایه‌ی طبیعی میان صفحات
   const spine = bookX + half;
 
   const fold = X.createLinearGradient(
-    spine - 15,
-    0,
-    spine + 15,
-    0
+    spine - 19, 0,
+    spine + 19, 0
   );
 
-  fold.addColorStop(0, 'rgba(55,30,15,0.02)');
-  fold.addColorStop(0.5, 'rgba(45,23,13,0.38)');
-  fold.addColorStop(1, 'rgba(55,30,15,0.02)');
+  fold.addColorStop(0, 'rgba(55,30,15,0.01)');
+  fold.addColorStop(0.5, 'rgba(45,23,13,0.42)');
+  fold.addColorStop(1, 'rgba(55,30,15,0.01)');
 
   X.fillStyle = fold;
-  X.fillRect(spine - 15, pageY, 30, pageH);
+  X.fillRect(spine - 19, pageY, 38, pageH);
 
-  // خط‌خوردگی‌ها و حاشیه‌نویسی‌های انگلیسی
-  drawNotebookScribbles(leftX, pageY, pageW, mood);
-  drawNotebookScribbles(rightX, pageY, pageW, mood);
+  // هر دو صفحه از نوشته‌های انگلیسی ریز و پیوسته پر می‌شوند.
+  // فضاهای خالی فقط برای نقاشی‌های زغالی آینده نگه داشته شده‌اند.
+  drawNotebookScribbles(leftX, pageY, pageW, pageH, mood, 'left');
+  drawNotebookScribbles(rightX, pageY, pageW, pageH, mood, 'right');
 
   const c = CARDS[cardQueue[0]];
 
@@ -362,158 +509,190 @@ function drawNotebookSpread(mood) {
 
   const red = mood >= 2 ? '#7b1718' : '#75412c';
 
-  const textX = rightX + pageW - 25;
-  const textW = pageW - 88;
+  const leftTextX = leftX + pageW - 19;
+  const rightTextX = rightX + pageW - 20;
 
-  // عنوان کوچک، شبیه سرصفحه‌ای که شروین خودش نوشته.
-  X.textAlign = 'right';
-  X.textBaseline = 'alphabetic';
+  // دو یا سه یادداشت فارسی کوچک؛ روی بافت انگلیسی
+  const notes = c.t || [];
 
-  X.fillStyle = mood >= 2
-    ? 'rgba(90,35,25,0.56)'
-    : 'rgba(60,45,30,0.55)';
+  const noteStyle = (text, x, y, maxW, rotate, size) => {
+    X.save();
 
-  X.font = `15px ${HAND}`;
-  X.fillText('یادداشت‌های من', textX, pageY + 47);
+    X.translate(x, y);
+    X.rotate(rotate);
 
-  // نام دشمن و رتبه‌بندی دست‌نویس شروین؛ رتبه‌های قبلی در صورت تغییر خط می‌خورند.
-  X.fillStyle = ink;
-  X.font = `${mood >= 2 ? 'bold ' : ''}30px ${HAND}`;
-  X.fillText(c.n, textX, pageY + 91);
+    X.direction = 'rtl';
+    X.textAlign = 'right';
+    X.textBaseline = 'alphabetic';
 
-  // رتبه‌بندی شخصی شروین؛ رتبه‌ی قبلی در صورت ارتقا/تغییر خط می‌خورد.
-  // این نشانه بخشی از دفتر است، نه یک نشان یا قاب گرافیکی.
+    // زمینه‌ی بسیار لطیف برای خوانایی متن فارسی
+    X.fillStyle = mood >= 3
+      ? 'rgba(230,205,177,0.30)'
+      : 'rgba(245,229,199,0.42)';
+
+    X.fillRect(-maxW - 5, -size - 7, maxW + 10, size + 17);
+
+    X.fillStyle = ink;
+    X.font = `${mood >= 2 ? 'bold ' : ''}${size}px ${HAND}`;
+
+    notebookText(text, 0, 0, maxW, size + 7);
+
+    X.restore();
+  };
+
+  // صفحه‌ی چپ: یادداشت اول
   X.save();
 
+  X.direction = 'rtl';
+  X.textAlign = 'right';
+
+  X.fillStyle = mood >= 2
+    ? 'rgba(100,30,24,0.70)'
+    : 'rgba(65,48,32,0.62)';
+
+  X.font = `15px ${HAND}`;
+  X.fillText('دفتر مشاهدات', leftTextX, pageY + 31);
+
+  X.restore();
+
+  if (notes[0]) {
+    noteStyle(
+      notes[0],
+      leftTextX - 3,
+      pageY + pageH - 62,
+      pageW * 0.72,
+      mood >= 2 ? -0.025 : 0.008,
+      mood >= 2 ? 17 : 16
+    );
+  }
+
+  // صفحه‌ی راست: نام دشمن
+  X.save();
+
+  X.direction = 'rtl';
+  X.textAlign = 'right';
+
+  X.fillStyle = mood >= 2
+    ? 'rgba(90,35,25,0.72)'
+    : 'rgba(60,45,30,0.62)';
+
+  X.font = `14px ${HAND}`;
+  X.fillText('یادداشت شخصی', rightTextX, pageY + 31);
+
+  X.fillStyle = ink;
+  X.font = `${mood >= 2 ? 'bold ' : ''}27px ${HAND}`;
+  X.fillText(c.n, rightTextX, pageY + 68);
+
+  X.restore();
+
+  // رتبه به شکل دست‌نویس؛ رتبه‌ی قبلی واقعاً خط می‌خورد.
+  X.save();
+
+  X.direction = 'ltr';
   X.textAlign = 'left';
 
   X.fillStyle = mood >= 2
-    ? 'rgba(105,25,22,0.82)'
+    ? 'rgba(105,25,22,0.84)'
     : 'rgba(75,48,29,0.78)';
 
-  X.font = `italic ${mood >= 2 ? 21 : 19}px ${ENGLISH_HAND}`;
+  X.font = `italic ${mood >= 2 ? 18 : 16}px ${ENGLISH_HAND}`;
 
-  const rankY = pageY + 122;
+  const rankY = pageY + 91;
 
-  X.fillText('Danger: ' + (c.r || '?'), rightX + 30, rankY);
+  X.fillText('Danger: ' + (c.r || '?'), rightX + 22, rankY);
 
   if (c.old) {
-    X.font = `italic 15px ${ENGLISH_HAND}`;
-    X.fillStyle = 'rgba(75,48,29,0.58)';
+    const oldX = rightX + 140;
 
-    const oldX = rightX + 164;
-
-    X.fillText(c.old, oldX, rankY - 2);
+    X.font = `italic 14px ${ENGLISH_HAND}`;
+    X.fillStyle = 'rgba(75,48,29,0.65)';
+    X.fillText(c.old, oldX, rankY - 1);
 
     X.strokeStyle = mood >= 2
       ? 'rgba(125,20,20,0.9)'
       : 'rgba(110,45,30,0.8)';
 
-    X.lineWidth = mood >= 2 ? 2.2 : 1.5;
+    X.lineWidth = mood >= 2 ? 2 : 1.4;
 
     X.beginPath();
-
-    X.moveTo(oldX - 2, rankY - 9);
-    X.lineTo(oldX + 24, rankY - 1);
-
-    X.moveTo(oldX, rankY - 3);
-    X.lineTo(oldX + 22, rankY - 7);
-
+    X.moveTo(oldX - 2, rankY - 8);
+    X.lineTo(oldX + 22, rankY + 1);
     X.stroke();
   }
 
   X.restore();
 
-  // نوشته‌های اصلی؛ از خط مرتب به خط نامنظم و فشرده می‌رسند.
-  X.fillStyle = ink;
+  // یادداشت دوم و سوم
+  if (notes[1]) {
+    noteStyle(
+      notes[1],
+      rightTextX - 2,
+      pageY + pageH * 0.47,
+      pageW * 0.70,
+      mood >= 2 ? 0.022 : -0.006,
+      mood >= 2 ? 17 : 16
+    );
+  }
 
-  X.font = `${
-    mood === 0 ? 22 :
-    mood === 1 ? 23 :
-    mood === 2 ? 24 : 25
-  }px ${HAND}`;
+  if (notes[2]) {
+    noteStyle(
+      notes[2],
+      rightTextX - 3,
+      pageY + pageH * 0.77,
+      pageW * 0.70,
+      mood >= 3 ? -0.045 : 0.014,
+      mood >= 3 ? 17 : 16
+    );
+  }
 
-  let ty = pageY + 145;
-
-  c.t.forEach((paragraph, i) => {
-    X.save();
-
-    if (mood === 0) {
-      X.rotate(i % 2 ? -0.003 : 0.002);
-    } else if (mood === 1) {
-      X.rotate(i % 2 ? -0.012 : 0.009);
-    } else {
-      X.rotate(i % 2 ? -0.025 : 0.018);
-    }
-
-    ty = notebookText(
-      paragraph,
-      textX,
-      ty,
-      textW,
-      mood >= 2 ? 34 : 31
-    ) + (mood >= 2 ? 9 : 5);
-
-    X.restore();
-  });
-
-  // یادداشت پایانی ققنوس: با جوهر قرمز و حالتی فشرده‌تر.
+  // یادداشت پایانی ققنوس
   if (c.note) {
     X.save();
 
-    X.translate(textX - 5, pageY + pageH - 45);
+    X.translate(rightTextX - 8, pageY + pageH - 19);
     X.rotate(-0.045);
 
-    X.fillStyle = red;
-    X.font = `bold 19px ${HAND}`;
+    X.direction = 'rtl';
+    X.textAlign = 'right';
 
+    X.fillStyle = red;
+    X.font = `bold 17px ${HAND}`;
     X.fillText(c.note, 0, 0);
 
     X.restore();
   }
 
-  // سمت چپ عمداً بیشتر خالی می‌ماند تا بعداً تصویرها/طراحی‌های دستی به آن اضافه شوند.
-  // در حال حاضر فقط چند خط یادداشت کم‌رنگ، حس دفتر شخصی را حفظ می‌کند.
-  X.textAlign = 'left';
+  // در فصل‌های پایانی لکه‌ها و خط‌خوردگی‌ها بیشتر می‌شوند.
+  if (mood >= 2) {
+    X.save();
 
-  X.fillStyle = mood >= 3
-    ? 'rgba(95,20,20,0.55)'
-    : 'rgba(65,48,32,0.35)';
+    X.strokeStyle = mood >= 3
+      ? 'rgba(110,18,18,0.62)'
+      : 'rgba(110,35,27,0.42)';
 
-  X.font = `${mood >= 2 ? 17 : 15}px ${ENGLISH_HAND}`;
+    X.lineWidth = mood >= 3 ? 2.2 : 1.4;
 
-  const marginNote = mood === 0
-    ? 'observe first.'
-    : mood === 1
-      ? 'I am running out of patience.'
-      : mood === 2
-        ? 'ENOUGH.'
-        : 'MAKE IT END.';
+    X.beginPath();
 
-  X.save();
+    X.moveTo(rightX + 24, pageY + pageH * 0.39);
+    X.lineTo(rightX + 110, pageY + pageH * 0.37);
 
-  X.translate(leftX + 68, pageY + pageH - 42);
-  X.rotate(mood >= 2 ? -0.035 : 0.015);
+    X.moveTo(leftX + pageW * 0.58, pageY + pageH * 0.16);
+    X.lineTo(leftX + pageW * 0.82, pageY + pageH * 0.18);
 
-  X.fillText(marginNote, 0, 0);
-
-  X.restore();
+    X.stroke();
+    X.restore();
+  }
 
   // راهنمای ورق زدن بیرون از خود دفتر
   X.textAlign = 'center';
   X.font = '13px Vazirmatn';
 
-  X.fillStyle = `rgba(255,255,255,${
-    cardT < 30
-      ? 0.18
-      : 0.48 + 0.22 * Math.sin(anim * 0.1)
-  })`;
+  X.fillStyle = `rgba(255,255,255,${cardT < 30 ? 0.18 : 0.48 + 0.22 * Math.sin(anim * 0.1)})`;
 
   X.fillText(
     'برای ورق زدن لمس کن' +
-    (cardQueue.length > 1
-      ? ' · ' + fa(cardQueue.length - 1) + ' صفحه دیگر'
-      : ''),
+    (cardQueue.length > 1 ? ' · ' + fa(cardQueue.length - 1) + ' صفحه دیگر' : ''),
     W / 2,
     H - 17
   );
