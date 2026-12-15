@@ -7,10 +7,10 @@
 // ============================================================
 
 const CARDS = {
-  // مقدمه: این دفتر عمداً برای شروین ۳۲۵ نوشته شده است.
-  preface: {n:'برای شروین ۳۲۵', r:'', mood:0, t:[
-    'اگر این دفتر به دستت رسیده، یعنی بالاخره به همان راهی رسیده‌ای که من رفتم. این نوشته‌ها را برای تو گذاشته‌ام؛ نه برای اینکه به‌جای تو بجنگم، برای اینکه اشتباه‌های من را تکرار نکنی.',
-    'شاید فکر کنی همه‌چیز را می‌دانی. من هم همین فکر را می‌کردم. دشمن‌ها را نگاه کن، الگوهایشان را یاد بگیر و هر چیزی را که می‌فهمی بنویس. به حافظه و زمان اعتماد نکن.'
+  // مقدمه: فقط یک دفترچه برای هر کسی که آن را پیدا کند؛ هیچ ماجرایی لو نمی‌رود.
+  preface: {n:'برای کسی که این را پیدا می‌کند', r:'', mood:0, t:[
+    'اگر این دفتر به دستت رسیده، لطفاً دورش نینداز. هرچه دیده‌ام این‌جا نوشته‌ام.',
+    'شاید روزی به کارت بیاید. با دقت بخوان و عجله نکن.'
   ]},
 
   // فصل اول: شروین هنوز منطقی، دقیق و تا حدی دلسوز است.
@@ -54,7 +54,7 @@ if (document.fonts && document.fonts.load) {
   document.fonts.load("700 30px 'Aref Ruqaa'", 'ا');
 }
 
-let cardQueue = [], cardReturn = 'play', cardT = 0, cardPadWasHidden = false, seenCards = new Set();
+let cardShownAt = 0, cardErrMsg = '', cardQueue = [], cardReturn = 'play', cardT = 0, cardPadWasHidden = false, seenCards = new Set();
 
 try {
   seenCards = new Set(JSON.parse(localStorage.getItem('zf_cards') || '[]'));
@@ -87,7 +87,7 @@ function resetCards() {
 }
 
 function openCards() {
-  cardQueue = [];
+  cardQueue = []; snapKey = '';
   if (mode !== 'play' && mode !== 'talk') return;
 
   // مقدمه فقط یک بار و پیش از نخستین کارت دشمن نمایش داده می‌شود.
@@ -106,14 +106,14 @@ function openCards() {
 
   cardReturn = mode;
   mode = 'card';
-  cardT = 0;
+  cardT = 0; cardShownAt = performance.now();
   cardPadWasHidden = PAD.classList.contains('hide');
   PAD.classList.add('hide');
   releaseInputs();
 }
 
 function cardAdvance() {
-  if (mode !== 'card' || cardT < 30 || !cardQueue.length) return;
+  if (mode !== 'card' || !cardQueue.length || performance.now() - cardShownAt < 450) return;
 
   seenCards.add(cardQueue.shift());
 
@@ -123,7 +123,7 @@ function cardAdvance() {
     } catch (_) {}
   }
 
-  cardT = 0;
+  cardT = 0; cardShownAt = performance.now(); snapKey = '';
 
   if (cardQueue.length) return;
 
@@ -279,31 +279,34 @@ function cardPortrait(k, cx, gy) {
 
 // تصویر بازی را به نقاشی ذغالی تبدیل می‌کند: خط‌های کلفت و نرم، سایه‌ی دودی و دانه‌ی کاغذ.
 function makeCharcoal(k) {
-  const BW = 260, BH = 280, pw = Math.round(BW * DPR), ph = Math.round(BH * DPR);
+  // کیفیت متوسط کافی است (نقاشی ذغالی نرم است) و ساخت را روی گوشی چند برابر سریع‌تر می‌کند.
+  const SC = Math.min(DPR, 2), BW = 260, BH = 280, pw = Math.round(BW * SC), ph = Math.round(BH * SC);
   X.save(); X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, CV.width, CV.height);
-  X.setTransform(DPR, 0, 0, DPR, 0, 0);
+  X.setTransform(SC, 0, 0, SC, 0, 0);
   cardPortrait(k, BW / 2, BH - 30);
   X.restore();
-  const d = X.getImageData(0, 0, pw, ph).data, out = new ImageData(pw, ph), o = out.data;
-  const val = (x, y) => {
-    const i = (Math.max(0, Math.min(ph - 1, y)) * pw + Math.max(0, Math.min(pw - 1, x))) * 4, a = d[i + 3] / 255;
-    return 255 - a * (255 - (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11));
-  };
-  const st = Math.max(2, Math.round(DPR * 1.6)), per = 6 * Math.round(DPR);
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
-    const i = (y * pw + x) * 4;
-    if (d[i + 3] < 50) continue;
-    const edge = Math.min(1, (Math.abs(val(x + st, y) - val(x - st, y)) + Math.abs(val(x, y + st) - val(x, y - st))) / 80);
-    const dark = 1 - val(x, y) / 255;
-    let a = dark * 0.45 + edge * 0.9;
-    if (dark > 0.35 && (x * 2 + y) % per < st) a += 0.25; // هاشور تند
-    a *= 0.7 + rnd() * 0.3;
-    o[i] = 38; o[i + 1] = 30; o[i + 2] = 27; o[i + 3] = Math.min(255, a * 255);
+  const d = X.getImageData(0, 0, pw, ph).data, out = new ImageData(pw, ph), o = out.data, n = pw * ph;
+  const lum = new Float32Array(n); // تیرگی هر نقطه، یک بار محاسبه می‌شود
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const a = d[j + 3] / 255;
+    lum[i] = 255 - a * (255 - (d[j] * 0.3 + d[j + 1] * 0.59 + d[j + 2] * 0.11));
   }
+  const st = Math.max(2, Math.round(SC * 1.6)), per = 6 * Math.round(SC);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   let x0 = pw, y0 = ph, x1 = 0, y1 = 0;
-  for (let y = 0; y < ph; y += 2) for (let x = 0; x < pw; x += 2) {
-    if (o[(y * pw + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  for (let y = st; y < ph - st; y++) {
+    for (let x = st; x < pw - st; x++) {
+      const i = y * pw + x;
+      if (d[i * 4 + 3] < 50) continue;
+      const edge = Math.min(1, (Math.abs(lum[i + st] - lum[i - st]) + Math.abs(lum[i + st * pw] - lum[i - st * pw])) / 80);
+      const dark = 1 - lum[i] / 255;
+      let a = dark * 0.45 + edge * 0.9;
+      if (dark > 0.35 && (x * 2 + y) % per < st) a += 0.25; // هاشور تند
+      a *= 0.7 + rnd() * 0.3;
+      const al = Math.min(255, a * 255);
+      o[i * 4] = 38; o[i * 4 + 1] = 30; o[i * 4 + 2] = 27; o[i * 4 + 3] = al;
+      if (al > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
   }
   const c = document.createElement('canvas'); c.width = pw; c.height = ph;
   c.getContext('2d').putImageData(out, 0, 0);
@@ -334,9 +337,10 @@ function drawCharcoal(k, view, x, y, w, h, tilt) {
   X.translate(x + w / 2, y + h / 2); X.rotate(tilt);
   const fit = Math.min(w / (r[2] * sw), h / (r[3] * sh));
   const dw = r[2] * sw * fit, dh = r[3] * sh * fit;
-  X.globalAlpha = 0.45; X.filter = 'blur(1.6px)';
-  X.drawImage(base, r[0] * sw, r[1] * sh, r[2] * sw, r[3] * sh, -dw / 2 + 2, -dh / 2 + 2, dw, dh);
-  X.filter = 'none'; X.globalAlpha = 0.95;
+  X.globalAlpha = 0.22; // سایه‌ی دودی: دو نسخه‌ی کم‌رنگ و کمی جابه‌جا (بدون فیلتر، تا روی همه‌ی گوشی‌ها سریع باشد)
+  X.drawImage(base, r[0] * sw, r[1] * sh, r[2] * sw, r[3] * sh, -dw / 2 + 2.5, -dh / 2 + 2.5, dw, dh);
+  X.drawImage(base, r[0] * sw, r[1] * sh, r[2] * sw, r[3] * sh, -dw / 2 - 1.5, -dh / 2 + 1.5, dw, dh);
+  X.globalAlpha = 0.95;
   X.drawImage(base, r[0] * sw, r[1] * sh, r[2] * sw, r[3] * sh, -dw / 2, -dh / 2, dw, dh);
   X.restore();
 }
@@ -611,17 +615,50 @@ function drawNotebookSpread(mood) {
     if (mood >= 4) fingerSmear(rightX + pageW * 0.7 + rnd() * 20, pageY + pageH * 0.84, 36 + rnd() * 20, 1.2 + rnd() * 0.5, rnd);
   }
 
-  X.direction = 'rtl'; X.textAlign = 'center'; X.font = '13px Vazirmatn';
-  X.fillStyle = `rgba(255,255,255,${cardT < 30 ? 0.18 : 0.48 + 0.22 * Math.sin(anim * 0.1)})`;
-  X.fillText('برای ورق زدن لمس کن' + (cardQueue.length > 1 ? ' · ' + fa(cardQueue.length - 1) + ' صفحه دیگر' : ''), W / 2, H - 14);
   X.restore();
 }
 
+// خطا هیچ‌وقت نباید بازی را قفل کند: کارت رد می‌شود و پیام خطا چند ثانیه نشان داده می‌شود.
+function cardFail(err) {
+  try { console.error('card error', err); } catch (_) {}
+  cardErrMsg = String((err && err.message) || err).slice(0, 90);
+  try { X.setTransform(DPR, 0, 0, DPR, 0, 0); X.globalAlpha = 1; X.filter = 'none'; X.shadowBlur = 0; X.direction = 'rtl'; } catch (_) {}
+  seenCards.add(cardQueue.shift());
+  snapKey = '';
+  if (!cardQueue.length) {
+    mode = cardReturn;
+    if (!cardPadWasHidden) PAD.classList.remove('hide');
+    tip('cardErr' + Date.now(), 'خطا در دفتر: ' + cardErrMsg, 420);
+  } else cardShownAt = performance.now();
+}
+
+let snapKey = '', snapCanvas = null;
+function cardReady(mood) { // فونت و عکس‌ها آماده‌اند؟ (تا آماده نشده‌اند، عکس فوری نمی‌گیریم)
+  const fontOk = !document.fonts || !document.fonts.check || document.fonts.check("16px 'Aref Ruqaa'", 'ا');
+  return fontOk && !!nbImage(mood);
+}
 function drawCard() {
-  const k = cardQueue[0];
-  const c = CARDS[k];
-
+  const k = cardQueue[0], c = CARDS[k];
   if (!c) return;
-
-  drawNotebookSpread(c.mood || 0);
+  try {
+    const mood = c.mood || 0;
+    if (snapKey === k && snapCanvas && snapCanvas.width === CV.width && snapCanvas.height === CV.height) {
+      X.save(); X.setTransform(1, 0, 0, 1, 0, 0); X.drawImage(snapCanvas, 0, 0); X.restore();
+    } else {
+      drawNotebookSpread(mood);
+      if (cardReady(mood)) { // صفحه فقط یک بار کشیده می‌شود؛ بعد از آن فقط یک تصویر است
+        if (!snapCanvas) snapCanvas = document.createElement('canvas');
+        snapCanvas.width = CV.width; snapCanvas.height = CV.height;
+        snapCanvas.getContext('2d').drawImage(CV, 0, 0);
+        snapKey = k;
+      }
+    }
+    // راهنمای پایین صفحه (چشمک‌زن) روی تصویر
+    X.save(); X.setTransform(DPR, 0, 0, DPR, 0, 0);
+    X.direction = 'rtl'; X.textAlign = 'center'; X.font = '13px Vazirmatn';
+    const waited = performance.now() - cardShownAt > 450;
+    X.fillStyle = `rgba(255,255,255,${waited ? 0.48 + 0.22 * Math.sin(anim * 0.1) : 0.18})`;
+    X.fillText('برای ورق زدن لمس کن' + (cardQueue.length > 1 ? ' · ' + fa(cardQueue.length - 1) + ' صفحه دیگر' : ''), W / 2, H - 14);
+    X.restore();
+  } catch (err) { cardFail(err); }
 }
