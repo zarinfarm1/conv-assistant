@@ -252,508 +252,368 @@ function notebookPageTexture(x, y, w, h, mood) {
   }
 }
 
-function drawNotebookScribbles(x, y, w, h, mood, pageSide, cardKeyName) {
-  // تراکم نوشته‌های انگلیسی: متن‌ها عمداً ریز و پیوسته‌اند و نقش بافت بصری دارند.
-  const calmLines = [
-    'the same sound again and again / keep the sequence in mind',
-    'I have seen this before but the details refuse to stay',
-    'observe the movement first / do not waste another attempt',
-    'there is always a reason behind the pattern / find it',
-    'the light changes before the attack / perhaps that matters',
-    'I should write this down before the memory disappears',
-    'not the first time / certainly not the last time',
-    'something is wrong with the way time moves around them',
-    'count the steps / watch the hands / listen carefully',
-    'I cannot trust what I remember anymore',
-    'a different approach may reveal what I missed',
-    'the answer must be here somewhere between these lines',
-    'do not confuse fear with caution / stay focused',
-    'every failure leaves a mark / every mark is a warning',
-    'I need to understand what they are protecting',
-    'the same question returns whenever I close my eyes'
-  ];
-  const brokenLines = [
-    'again again again / it stood up / I saw it fall',
-    'how many times / how many / I stopped counting',
-    'not dead / never dead / make it stay down',
-    'the sound is still here / inside / behind my eyes',
-    'there is no pattern / there must be / find it',
-    'I remember this page / I remember writing this page',
-    'no door / no lock / no rule can keep me here',
-    'if it returns then I will return / again / again',
-    'do not stop / do not think / do not let it rise',
-    'I can do what they could not / I can / I can',
-    'the clock is wrong / the clock is lying',
-    'one more time / just one more / no more after this'
-  ];
-  const lines = mood >= 3 ? brokenLines : calmLines;
+// ---------- طرح ذغالی دشمن‌ها ----------
+const PORTRAIT_KEYS = new Set(['human','bird','agent','shield','phantom','lunger','slower','hunter','kian','dog','khand','phoenix']);
+const sketchCache = {};
 
-  // برای هر کارت و هر سمت دفتر، ۲ یا ۳ فضای خالی با جایگاه متفاوت ساخته می‌شود.
-  // مقدار seed ثابت است؛ بنابراین محل فضاها در هر فریم نمی‌پرد.
-  const seedText = String(cardKeyName || 'page') + ':' + pageSide;
-  let seed = 2166136261;
-  for (let i = 0; i < seedText.length; i++) {
-    seed ^= seedText.charCodeAt(i);
-    seed = Math.imul(seed, 16777619);
+function cardPortrait(k, cx, gy) {
+  const t = anim * 16.67, oldCam = camX, oldKills = kills;
+  camX = 0; kills = 0;
+  X.save(); X.translate(cx, gy);
+  if (k === 'khand') { X.scale(1.6, 1.6); oldMan({sil:false, t, arm:0, laugh:1, eyes:'laugh', mouth:1, stoop:0, cane:true}); }
+  else if (k === 'dog') { X.scale(2.5, 2.5); dogShape({sil:false, t, pose:'stand', ph:0, red:true}); }
+  else if (k === 'phoenix') {
+    X.scale(0.75, 0.75);
+    drawPhoenix({x:-20, y:-90, f:-1, hp:1, maxHp:1, state:'patrol', st:0, flash:0, stillT:0, phoenix:true, boss:true});
+  } else {
+    const big = k === 'kian', bird = k === 'bird';
+    X.scale(bird ? 3.4 : big ? 2 : 4, bird ? 3.4 : big ? 2 : 4);
+    const w = big ? 44 : bird ? 28 : 22, h = big ? 60 : bird ? 20 : 30;
+    drawEnemyRaw({x:-w / 2, y:bird ? -38 : -h, f:1, state:'patrol', st:0, walkT:0, flash:0, hp:big ? 0 : 1, maxHp:1, shieldHits:0,
+      human:k === 'human', shield:k === 'shield', fly:bird, kian:big, boss:big,
+      slower:k === 'slower' || k === 'hunter', shoots:k === 'slower' || k === 'hunter'});
   }
-  const random = () => {
-    seed ^= seed << 13;
-    seed ^= seed >>> 17;
-    seed ^= seed << 5;
-    return (seed >>> 0) / 4294967296;
+  X.restore();
+  camX = oldCam; kills = oldKills;
+}
+
+// تصویر بازی را به نقاشی ذغالی تبدیل می‌کند: خط‌های کلفت و نرم، سایه‌ی دودی و دانه‌ی کاغذ.
+function makeCharcoal(k) {
+  const BW = 260, BH = 280, pw = Math.round(BW * DPR), ph = Math.round(BH * DPR);
+  X.save(); X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, CV.width, CV.height);
+  X.setTransform(DPR, 0, 0, DPR, 0, 0);
+  cardPortrait(k, BW / 2, BH - 30);
+  X.restore();
+  const d = X.getImageData(0, 0, pw, ph).data, out = new ImageData(pw, ph), o = out.data;
+  const val = (x, y) => {
+    const i = (Math.max(0, Math.min(ph - 1, y)) * pw + Math.max(0, Math.min(pw - 1, x))) * 4, a = d[i + 3] / 255;
+    return 255 - a * (255 - (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11));
   };
-
-  const candidates = [
-    {x:0.08, y:0.14, w:0.31, h:0.15},
-    {x:0.55, y:0.15, w:0.31, h:0.15},
-    {x:0.10, y:0.31, w:0.30, h:0.13},
-    {x:0.57, y:0.30, w:0.29, h:0.13},
-    {x:0.28, y:0.23, w:0.32, h:0.14},
-    {x:0.18, y:0.34, w:0.31, h:0.11}
-  ];
-
-  // Fisher-Yates با مولد ثابت برای انتخاب ۲ یا ۳ محل.
-  for (let i = candidates.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+  const st = Math.max(2, Math.round(DPR * 1.6)), per = 6 * Math.round(DPR);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+    const i = (y * pw + x) * 4;
+    if (d[i + 3] < 50) continue;
+    const edge = Math.min(1, (Math.abs(val(x + st, y) - val(x - st, y)) + Math.abs(val(x, y + st) - val(x, y - st))) / 80);
+    const dark = 1 - val(x, y) / 255;
+    let a = dark * 0.45 + edge * 0.9;
+    if (dark > 0.35 && (x * 2 + y) % per < st) a += 0.25; // هاشور تند
+    a *= 0.7 + rnd() * 0.3;
+    o[i] = 38; o[i + 1] = 30; o[i + 2] = 27; o[i + 3] = Math.min(255, a * 255);
   }
-
-  const zoneCount = 2 + (random() > 0.48 ? 1 : 0);
-  const zones = candidates.slice(0, zoneCount).map(z => ({
-    x: x + w * z.x,
-    y: y + h * z.y,
-    w: w * z.w,
-    h: h * z.h
-  }));
-
-  const inZone = (px, py) => zones.some(z =>
-    px > z.x - 5 &&
-    px < z.x + z.w + 5 &&
-    py > z.y - 7 &&
-    py < z.y + z.h + 7
-  );
-
+  let x0 = pw, y0 = ph, x1 = 0, y1 = 0;
+  for (let y = 0; y < ph; y += 2) for (let x = 0; x < pw; x += 2) {
+    if (o[(y * pw + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  const c = document.createElement('canvas'); c.width = pw; c.height = ph;
+  c.getContext('2d').putImageData(out, 0, 0);
+  c.bbox = x1 > x0 ? [x0 / pw, y0 / ph, (x1 - x0) / pw, (y1 - y0) / ph] : [0, 0, 1, 1]; // محدوده‌ی خود طرح
+  return c;
+}
+// قاب‌های مختلف از همان طرح: تمام‌قد، سر و بالاتنه، جزئیات
+const CROPS = {
+  full:   [0.00, 0.00, 1.00, 1.00],
+  head:   [0.18, 0.02, 0.64, 0.50],
+  detail: [0.10, 0.38, 0.80, 0.55]
+};
+const CROP_OVERRIDE = { // دشمن‌هایی که شکل انسانی ندارند: قاب‌های مرکزی
+  phoenix: {head:[0.15, 0.10, 0.70, 0.75], detail:[0.25, 0.25, 0.50, 0.55]},
+  bird:    {head:[0.05, 0.10, 0.90, 0.80], detail:[0.30, 0.15, 0.55, 0.70]},
+  dog:     {head:[0.35, 0.00, 0.65, 0.60], detail:[0.10, 0.20, 0.60, 0.70]}
+};
+function cropFor(k, view) { // نسبت به محدوده‌ی خود طرح، نه کل بوم
+  const r = (CROP_OVERRIDE[k] && CROP_OVERRIDE[k][view]) || CROPS[view];
+  const b = (sketchCache[k] && sketchCache[k].bbox) || [0, 0, 1, 1];
+  return [b[0] + r[0] * b[2], b[1] + r[1] * b[3], r[2] * b[2], r[3] * b[3]];
+}
+function drawCharcoal(k, view, x, y, w, h, tilt) {
+  const base = sketchCache[k] || (sketchCache[k] = makeCharcoal(k));
+  const r = cropFor(k, view), sw = base.width, sh = base.height;
+  // نرمی دودی: یک نسخه‌ی محو کمی جابه‌جا، بعد خط تیز
   X.save();
-  X.direction = 'ltr';
-  X.textAlign = 'left';
-  X.textBaseline = 'alphabetic';
+  X.translate(x + w / 2, y + h / 2); X.rotate(tilt);
+  const fit = Math.min(w / (r[2] * sw), h / (r[3] * sh));
+  const dw = r[2] * sw * fit, dh = r[3] * sh * fit;
+  X.globalAlpha = 0.45; X.filter = 'blur(1.6px)';
+  X.drawImage(base, r[0] * sw, r[1] * sh, r[2] * sw, r[3] * sh, -dw / 2 + 2, -dh / 2 + 2, dw, dh);
+  X.filter = 'none'; X.globalAlpha = 0.95;
+  X.drawImage(base, r[0] * sw, r[1] * sh, r[2] * sw, r[3] * sh, -dw / 2, -dh / 2, dw, dh);
+  X.restore();
+}
+// برای دشمنی که هنوز نداریم: لکه‌ی ذغالی و علامت سؤال
+function drawCharcoalMystery(x, y, w, h, mood) {
+  X.save(); X.translate(x + w / 2, y + h / 2);
+  const g = X.createRadialGradient(0, 0, 4, 0, 0, Math.min(w, h) / 2);
+  g.addColorStop(0, 'rgba(30,22,20,0.55)'); g.addColorStop(1, 'rgba(30,22,20,0)');
+  X.fillStyle = g; X.fillRect(-w / 2, -h / 2, w, h);
+  X.direction = 'ltr'; X.textAlign = 'center'; X.fillStyle = 'rgba(30,22,20,0.8)';
+  X.font = `bold ${Math.round(h * 0.6)}px ${ENGLISH_HAND}`; X.fillText('?', 0, h * 0.2);
+  X.restore();
+}
 
-  const baseAlpha = mood === 0
-    ? 0.48
-    : mood === 1
-      ? 0.52
-      : mood === 2
-        ? 0.57
-        : 0.63;
+// ---------- پس‌زمینه‌ی نوشته‌های انگلیسی ----------
+// کم‌رنگ، مرتب و داخل صفحه؛ دور طرح‌ها خالی می‌شود.
+// ---------- پس‌زمینه‌ی دفتر: سه عکس برای سه فصل ----------
+const NB_IMG = [1, 2, 3].map(i => { const im = new Image(); im.src = 'assets/notebook-' + i + '.png'; return im; });
+function nbImage(mood) {
+  const im = NB_IMG[mood >= 3 ? 2 : mood >= 2 ? 1 : 0];
+  return im.complete && im.naturalWidth ? im : null;
+}
+function seeded(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return (h >>> 0) / 4294967296; };
+}
 
-  const ink = mood >= 3
-    ? `rgba(48,24,22,${baseAlpha})`
-    : mood >= 2
-      ? `rgba(56,37,29,${baseAlpha})`
-      : `rgba(48,42,34,${baseAlpha})`;
+// لکه‌ی خون طبیعی: چند لکه‌ی نامنظم روی هم، تیره در وسط و محو در لبه، قطره‌های پاشیده و گاهی چکه
+function bloodSplat(cx, cy, r, rnd, drip) {
+  X.save();
+  const blobs = 4 + Math.floor(rnd() * 3);
+  for (let i = 0; i < blobs; i++) {
+    const bx = cx + (rnd() - 0.5) * r * 0.9, by = cy + (rnd() - 0.5) * r * 0.7, br = r * (0.35 + rnd() * 0.45);
+    const g = X.createRadialGradient(bx, by, 0, bx, by, br);
+    g.addColorStop(0, 'rgba(70,6,10,0.78)'); g.addColorStop(0.55, 'rgba(105,14,16,0.5)'); g.addColorStop(1, 'rgba(120,20,18,0)');
+    X.fillStyle = g; X.beginPath(); X.ellipse(bx, by, br * (0.8 + rnd() * 0.5), br * (0.6 + rnd() * 0.6), rnd() * 3, 0, TAU); X.fill();
+  }
+  const drops = 6 + Math.floor(rnd() * 8);
+  for (let i = 0; i < drops; i++) {
+    const ang = rnd() * TAU, dist = r * (0.7 + rnd() * 1.3), dr = 0.8 + rnd() * 2.6;
+    X.fillStyle = `rgba(${80 + Math.floor(rnd() * 40)},8,12,${0.55 + rnd() * 0.3})`;
+    X.beginPath(); X.arc(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, dr, 0, TAU); X.fill();
+  }
+  if (drip) {
+    const dx = cx + (rnd() - 0.5) * r * 0.6, len = r * (1.2 + rnd() * 1.6);
+    X.strokeStyle = 'rgba(88,8,12,0.7)'; X.lineWidth = 1.6 + rnd() * 1.4; X.lineCap = 'round';
+    X.beginPath(); X.moveTo(dx, cy); X.bezierCurveTo(dx + 1.5, cy + len * 0.4, dx - 1, cy + len * 0.7, dx + 0.5, cy + len); X.stroke();
+    X.fillStyle = 'rgba(80,6,10,0.85)'; X.beginPath(); X.arc(dx + 0.5, cy + len, 2.2, 0, TAU); X.fill();
+  }
+  X.restore();
+}
+function fingerSmear(x, y, len, ang, rnd) {
+  X.save(); X.lineCap = 'round';
+  for (let i = 0; i < 4; i++) {
+    X.strokeStyle = `rgba(95,12,14,${0.16 + rnd() * 0.14})`; X.lineWidth = 3.5 + rnd() * 2.5;
+    X.beginPath(); X.moveTo(x + i * 5, y + (rnd() - 0.5) * 3);
+    X.quadraticCurveTo(x + i * 5 + Math.cos(ang) * len * 0.5 + (rnd() - 0.5) * 10, y + Math.sin(ang) * len * 0.5,
+                       x + i * 5 + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    X.stroke();
+  }
+  X.restore();
+}
 
-  let row = 0;
-
-  for (let py = y + 22; py < y + h - 12; py += 15 + (row % 3)) {
-    const offset = (row % 2) * 11 + (row % 4) * 3;
-    let px = x + 12 + offset;
-
-    while (px < x + w - 13) {
-      const phrase = lines[
-        (row * 3 + Math.floor(px / 37) + (pageSide === 'right' ? 5 : 0)) % lines.length
-      ];
-
-      const cut = 15 + ((row * 11 + Math.floor(px)) % 34);
-      const fragment = phrase.slice(0, Math.min(phrase.length, cut));
-
-      if (!inZone(px, py)) {
-        X.save();
-        X.translate(px, py);
-        X.rotate(((row % 5) - 2) * (mood >= 2 ? 0.012 : 0.007));
-
-        X.font = `${8 + ((row + Math.floor(px)) % 3)}px ${ENGLISH_HAND}`;
-        X.fillStyle = ink;
-        X.fillText(fragment, 0, 0);
-
-        X.restore();
-      }
-
-      px += 83 + ((row * 13 + Math.floor(px)) % 37);
+// ---------- نوشته‌های انگلیسی پس‌زمینه: شلوغ، کج و روی هم، مثل دفتر واقعی ----------
+function drawNotebookScribbles(x, y, w, h, mood, side, keyName, holes) {
+  const calm = [
+    'the same sound again and again / keep the sequence in mind', 'I have seen this before but the details refuse to stay',
+    'observe the movement first / do not waste another attempt', 'there is always a reason behind the pattern / find it',
+    'the light changes before the attack / perhaps that matters', 'I should write this down before the memory disappears',
+    'something is wrong with the way time moves around them', 'count the steps / watch the hands / listen carefully',
+    'I cannot trust what I remember anymore', 'every failure leaves a mark / every mark is a warning',
+    'not the first time / certainly not the last', 'a different approach may reveal what I missed'
+  ];
+  const broken = [
+    'again again again / it stood up / I saw it fall', 'how many times / how many / I stopped counting',
+    'not dead / never dead / make it stay down', 'there is no pattern / there must be / find it',
+    'I remember this page / I remember writing this page', 'no door / no lock / no rule can keep me here',
+    'do not stop / do not think / do not let it rise', 'the clock is wrong / the clock is lying',
+    'one more time / just one more / no more after this', 'if it returns then I will return / again / again'
+  ];
+  const lines = mood >= 3 ? broken : calm;
+  const rnd = seeded(keyName + side + 'scr');
+  X.save();
+  X.beginPath(); X.rect(x + 8, y + 6, w - 16, h - 12); X.clip();
+  X.direction = 'ltr'; X.textAlign = 'left'; X.textBaseline = 'alphabetic';
+  const baseA = mood >= 3 ? 0.50 : mood >= 2 ? 0.44 : 0.34;
+  const hue = mood >= 3 ? '52,24,22' : mood >= 2 ? '56,38,30' : '48,42,34';
+  for (let ly = y + 14 + rnd() * 6; ly < y + h - 6; ly += 10 + rnd() * 7) {
+    let px = x + 10 + rnd() * 24;
+    while (px < x + w - 14) {
+      const phrase = lines[Math.floor(rnd() * lines.length)];
+      const fs = 7.5 + rnd() * 4.5, cut = 14 + Math.floor(rnd() * (phrase.length - 10));
+      X.font = `${fs}px ${ENGLISH_HAND}`;
+      X.fillStyle = `rgba(${hue},${(baseA * (0.55 + rnd() * 0.6)).toFixed(2)})`;
+      const frag = phrase.slice(0, cut);
+      X.save(); X.translate(px, ly + (rnd() - 0.5) * 3); X.rotate((rnd() - 0.5) * 0.05); X.fillText(frag, 0, 0); X.restore();
+      px += X.measureText(frag).width * (0.7 + rnd() * 0.55) + 6 + rnd() * 22;
     }
-
-    row++;
   }
+  X.restore();
+  // کمی کاغذ دور هر طرح، ولی نوشته تا نزدیک لبه‌اش می‌رسد
+  for (const hz of holes) {
+    const cx = hz.x + hz.w / 2, cy = hz.y + hz.h / 2, r = Math.max(hz.w, hz.h) * 0.5;
+    const g = X.createRadialGradient(cx, cy, r * 0.35, cx, cy, r);
+    const paper = mood >= 3 ? '214,190,150' : mood >= 2 ? '226,206,170' : '236,222,190';
+    g.addColorStop(0, `rgba(${paper},0.7)`); g.addColorStop(1, `rgba(${paper},0)`);
+    X.fillStyle = g; X.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
+}
 
-  // ردّ مداد و حاشیه‌نویسی‌های پراکنده
-  X.strokeStyle = mood >= 3
-    ? 'rgba(105,24,22,0.42)'
-    : 'rgba(67,48,35,0.28)';
-
-  X.lineWidth = mood >= 2 ? 1.15 : 0.75;
-
-  for (let i = 0; i < (mood >= 2 ? 9 : 5); i++) {
-    const sx = x + 18 + ((i * 71 + 29) % (w - 36));
-    const sy = y + 18 + ((i * 53 + 17) % (h - 36));
-
-    if (inZone(sx, sy)) continue;
-
+// طرح ذغالی با لبه‌ی ناهموار و گاهی قاب کج
+function drawCharcoalSlot(k, z, rnd, mood) {
+  const base = sketchCache[k], r = cropFor(k, z.view);
+  const fit = Math.min(z.w / (r[2] * base.width), z.h / (r[3] * base.height));
+  const dw = r[2] * base.width * fit, dh = r[3] * base.height * fit;
+  const jag = (x, y, w, h) => {
     X.beginPath();
-    X.moveTo(sx, sy);
-    X.quadraticCurveTo(
-      sx + 8,
-      sy - 5 - (i % 4),
-      sx + 20 + (i % 7),
-      sy + 2
-    );
-    X.stroke();
+    const pts = [], n = 9, j = () => (rnd() - 0.5) * 6;
+    for (let i = 0; i <= n; i++) pts.push([x + w * i / n, y + j()]);
+    for (let i = 1; i <= n; i++) pts.push([x + w + j(), y + h * i / n]);
+    for (let i = n - 1; i >= 0; i--) pts.push([x + w * i / n, y + h + j()]);
+    for (let i = n - 1; i >= 1; i--) pts.push([x + j(), y + h * i / n]);
+    pts.forEach((q, i) => i ? X.lineTo(q[0], q[1]) : X.moveTo(q[0], q[1])); X.closePath();
+  };
+  X.save();
+  X.translate(z.x + z.w / 2, z.y + z.h / 2); X.rotate(z.tilt);
+  if (z.framed) { // طرح چسبانده‌شده با دو تکه چسب
+    jag(-dw / 2 - 6, -dh / 2 - 6, dw + 12, dh + 12);
+    X.fillStyle = mood >= 3 ? 'rgba(226,204,170,0.82)' : 'rgba(242,229,201,0.85)'; X.fill();
+    X.strokeStyle = 'rgba(60,46,36,0.5)'; X.lineWidth = 1.1; X.stroke();
+    X.fillStyle = 'rgba(214,196,150,0.82)';
+    for (const [tx, ty, ta] of [[-dw / 2 - 9, -dh / 2 - 8, -0.5], [dw / 2 - 8, -dh / 2 - 9, 0.5]]) { X.save(); X.translate(tx, ty); X.rotate(ta); X.fillRect(0, 0, 17, 7); X.restore(); }
   }
-
-  // لکه‌های جوهر و حاشیه‌نویسی‌ها
-  if (mood >= 1) {
-    X.fillStyle = mood >= 3
-      ? 'rgba(105,20,20,0.48)'
-      : 'rgba(76,45,33,0.30)';
-
-    X.font = `${mood >= 2 ? 11 : 9}px ${ENGLISH_HAND}`;
-
-    const marginWords = mood >= 5
-      ? ['NO END', 'MINE', 'NOTHING LEFT', 'AGAIN AGAIN']
-      : mood >= 4
-        ? ['OPEN IT', 'NO MORE RULES', 'I WILL', 'BREAK IT']
-        : mood >= 3
-          ? ['NOT AGAIN', 'HOW MANY?', 'STAY DEAD', 'AGAIN...']
-          : mood === 2
-            ? ['not again', 'I know', 'why him?']
-            : ['remember', 'check this', 'careful'];
-
-    marginWords.forEach((s, i) => {
-      const sx = x + 17 + ((i * 113 + 23) % (w - 45));
-      const sy = y + h - 17 - i * 19;
-
-      if (!inZone(sx, sy)) {
-        X.save();
-        X.translate(sx, sy);
-        X.rotate((i - 1) * 0.045);
-        X.fillText(s, 0, 0);
-        X.restore();
-      }
-    });
-  }
-
-  // لبه‌ی محو محل نقاشی‌ها؛ نه قاب گرافیکی و نه تصویر آماده.
-  zones.forEach(z => {
-    X.save();
-
-    X.strokeStyle = mood >= 3
-      ? 'rgba(75,35,28,0.16)'
-      : 'rgba(80,65,48,0.13)';
-
-    X.lineWidth = 0.8;
-    X.setLineDash([2, 4]);
-
-    X.beginPath();
-    X.moveTo(z.x + 5, z.y + 2);
-    X.lineTo(z.x + z.w - 8, z.y);
-    X.lineTo(z.x + z.w, z.y + z.h * 0.45);
-    X.lineTo(z.x + z.w - 4, z.y + z.h - 3);
-    X.lineTo(z.x + 9, z.y + z.h);
-    X.lineTo(z.x, z.y + z.h * 0.55);
-    X.closePath();
-    X.stroke();
-
-    X.setLineDash([]);
-    X.restore();
-  });
-
+  drawCharcoal(k, z.view, -z.w / 2, -z.h / 2, z.w, z.h, 0);
   X.restore();
 }
 
 function drawNotebookSpread(mood) {
-  const margin = 35;
+  const k = cardQueue[0], c = CARDS[k];
+  if (!c) return;
+  const img = nbImage(mood);
+  const ink = mood >= 3 ? '#2a1210' : mood >= 2 ? '#34190f' : '#2c2015';
+  const red = mood >= 2 ? '#7b1718' : '#75412c';
+  const rnd = seeded(k + 'layout');
 
-  const bookX = margin;
-  const bookY = 28;
-  const bookW = W - margin * 2;
-  const bookH = H - 78;
-
-  const half = bookW / 2;
-
-  const leftX = bookX + 5;
-  const rightX = bookX + half + 2;
-
-  const pageY = bookY + 5;
-  const pageH = bookH - 10;
-  const pageW = half - 7;
+  // ساخت طرح از روی بوم اصلی است، پس باید پیش از رسم دفتر انجام شود
+  if (PORTRAIT_KEYS.has(k) && !sketchCache[k]) sketchCache[k] = makeCharcoal(k);
 
   X.save();
   X.setTransform(DPR, 0, 0, DPR, 0, 0);
+  X.fillStyle = '#090706'; X.fillRect(0, 0, W, H);
 
-  X.fillStyle = '#090706';
-  X.fillRect(0, 0, W, H);
-
-  // جلد چرمی و سایه‌ی سنگین دفتر
-  X.shadowColor = 'rgba(0,0,0,0.82)';
-  X.shadowBlur = 25;
-  X.shadowOffsetY = 9;
-
-  X.fillStyle = mood >= 3 ? '#1b100e' : '#302016';
-
-  X.beginPath();
-  X.roundRect(
-    bookX - 8,
-    bookY - 6,
-    bookW + 16,
-    bookH + 12,
-    8
-  );
-  X.fill();
-
-  X.shadowBlur = 0;
-  X.shadowOffsetY = 0;
-
-  // لبه‌های فرسوده‌ی جلد
-  X.strokeStyle = 'rgba(190,151,105,0.30)';
-  X.lineWidth = 1.2;
-
-  X.beginPath();
-  X.roundRect(
-    bookX - 4,
-    bookY - 2,
-    bookW + 8,
-    bookH + 4,
-    6
-  );
-  X.stroke();
-
-  notebookPageTexture(leftX, pageY, pageW, pageH, mood);
-  notebookPageTexture(rightX, pageY, pageW, pageH, mood);
-
-  // عطف، فرورفتگی کاغذ و سایه‌ی طبیعی میان صفحات
-  const spine = bookX + half;
-
-  const fold = X.createLinearGradient(
-    spine - 19, 0,
-    spine + 19, 0
-  );
-
-  fold.addColorStop(0, 'rgba(55,30,15,0.01)');
-  fold.addColorStop(0.5, 'rgba(45,23,13,0.42)');
-  fold.addColorStop(1, 'rgba(55,30,15,0.01)');
-
-  X.fillStyle = fold;
-  X.fillRect(spine - 19, pageY, 38, pageH);
-
-  // هر دو صفحه از نوشته‌های انگلیسی ریز و پیوسته پر می‌شوند.
-  // فضاهای خالی فقط برای نقاشی‌های زغالی آینده نگه داشته شده‌اند.
-  drawNotebookScribbles(leftX, pageY, pageW, pageH, mood, 'left', cardQueue[0]);
-  drawNotebookScribbles(rightX, pageY, pageW, pageH, mood, 'right', cardQueue[0]);
-
-  const c = CARDS[cardQueue[0]];
-
-  if (!c) {
-    X.restore();
-    return;
+  let leftX, rightX, pageY, pageH, pageW, spine;
+  if (img) {
+    const sc = Math.min((W - 40) / img.naturalWidth, (H - 66) / img.naturalHeight);
+    const iw = img.naturalWidth * sc, ih = img.naturalHeight * sc, ix = (W - iw) / 2, iy = 18;
+    X.shadowColor = 'rgba(0,0,0,0.8)'; X.shadowBlur = 22; X.shadowOffsetY = 8;
+    X.drawImage(img, ix, iy, iw, ih);
+    X.shadowBlur = 0; X.shadowOffsetY = 0;
+    leftX = ix + iw * 0.035; pageW = iw * 0.463; rightX = ix + iw * 0.502;
+    pageY = iy + ih * 0.04; pageH = ih * 0.92; spine = ix + iw / 2;
+  } else { // اگر عکس هنوز نیامده بود: دفتر ساده
+    const bookX = 35, bookY = 28, bookW = W - 70, bookH = H - 78, half = bookW / 2;
+    X.fillStyle = '#302016'; X.beginPath(); X.roundRect(bookX - 8, bookY - 6, bookW + 16, bookH + 12, 8); X.fill();
+    leftX = bookX + 5; rightX = bookX + half + 2; pageY = bookY + 5; pageH = bookH - 10; pageW = half - 7; spine = bookX + half;
+    notebookPageTexture(leftX, pageY, pageW, pageH, mood); notebookPageTexture(rightX, pageY, pageW, pageH, mood);
   }
 
-  const ink = mood >= 3
-    ? '#321714'
-    : mood >= 2
-      ? '#3c2118'
-      : '#38291d';
+  // جای طرح‌ها: ۳ تا از پنج جای ممکن، ثابت برای هر دشمن
+  const hasArt = PORTRAIT_KEYS.has(k), mystery = !hasArt && !!c.reserved && !c.blank && k !== 'preface';
+  const spots = [
+    {side:'L', view:'full',   fx:0.05, fy:0.10, w:136, h:146},
+    {side:'L', view:'head',   fx:0.50, fy:0.17, w:104, h:96},
+    {side:'L', view:'detail', fx:0.34, fy:0.45, w:100, h:86},
+    {side:'R', view:'detail', fx:0.04, fy:0.33, w:92,  h:86},
+    {side:'R', view:'head',   fx:0.05, fy:0.64, w:84,  h:74}
+  ];
+  const chosen = [spots[0]];
+  const rest = spots.slice(1).sort(() => rnd() - 0.5);
+  chosen.push(rest.find(q => q.side === 'R'));
+  chosen.push(rest.find(q => q.side === 'L' && !chosen.includes(q)));
+  const slots = (hasArt || mystery) ? chosen.filter(Boolean).map(q => ({
+    side:q.side, view:q.view, w:q.w, h:q.h, tilt:(rnd() - 0.5) * 0.14, framed:rnd() < 0.4,
+    x:(q.side === 'L' ? leftX : rightX) + pageW * q.fx + (rnd() - 0.5) * 8, y:pageY + pageH * q.fy + (rnd() - 0.5) * 8
+  })) : [];
+  const holes = side => slots.filter(z => z.side === side);
+  drawNotebookScribbles(leftX, pageY, pageW, pageH, mood, 'L', k, holes('L'));
+  drawNotebookScribbles(rightX, pageY, pageW, pageH, mood, 'R', k, holes('R'));
 
-  const red = mood >= 2 ? '#7b1718' : '#75412c';
-
-  const leftTextX = leftX + pageW - 19;
-  const rightTextX = rightX + pageW - 20;
-
-  // دو یا سه یادداشت فارسی کوچک؛ روی بافت انگلیسی
-  const notes = c.t || [];
-
-  const noteStyle = (text, x, y, maxW, rotate, size) => {
-    X.save();
-
-    X.translate(x, y);
-    X.rotate(rotate);
-
-    X.direction = 'rtl';
-    X.textAlign = 'right';
-    X.textBaseline = 'alphabetic';
-
-    // زمینه‌ی بسیار لطیف برای خوانایی متن فارسی
-    X.fillStyle = mood >= 3
-      ? 'rgba(230,205,177,0.30)'
-      : 'rgba(245,229,199,0.42)';
-
-    X.fillRect(-maxW - 5, -size - 7, maxW + 10, size + 17);
-
-    X.fillStyle = ink;
-    X.font = `${mood >= 2 ? 'bold ' : ''}${size}px ${HAND}`;
-
-    notebookText(text, 0, 0, maxW, size + 7);
-
-    X.restore();
-  };
-
-  // صفحه‌ی چپ: یادداشت اول
-  X.save();
-
-  X.direction = 'rtl';
-  X.textAlign = 'right';
-
-  X.fillStyle = mood >= 2
-    ? 'rgba(100,30,24,0.70)'
-    : 'rgba(65,48,32,0.62)';
-
-  X.font = `15px ${HAND}`;
-  X.fillText('دفتر مشاهدات', leftTextX, pageY + 31);
-
-  X.restore();
-
-  if (notes[0]) {
-    noteStyle(
-      notes[0],
-      leftTextX - 3,
-      pageY + pageH - 62,
-      pageW * 0.72,
-      mood >= 2 ? -0.025 : 0.008,
-      mood >= 2 ? 17 : 16
-    );
+  for (const z of slots) {
+    if (hasArt) drawCharcoalSlot(k, z, rnd, mood);
+    else drawCharcoalMystery(z.x, z.y, z.w, z.h, mood);
+    // لکه‌ی خون کوچک روی گوشه‌ی بعضی طرح‌ها
+    if (mood >= 3 && rnd() < 0.55) bloodSplat(z.x + z.w * (0.2 + rnd() * 0.6), z.y + z.h * (0.65 + rnd() * 0.3), 7 + rnd() * 8, rnd, rnd() < 0.5);
   }
 
-  // صفحه‌ی راست: نام دشمن
-  X.save();
+  // عنوان‌ها
+  const leftTextX = leftX + pageW - 19, rightTextX = rightX + pageW - 20;
+  X.direction = 'rtl'; X.textAlign = 'right'; X.textBaseline = 'alphabetic';
+  X.fillStyle = mood >= 2 ? 'rgba(100,30,24,0.82)' : 'rgba(65,48,32,0.75)';
+  X.font = `15px ${HAND}`; X.fillText('دفتر مشاهدات', leftTextX, pageY + 31);
+  X.font = `14px ${HAND}`; X.fillText('یادداشت شخصی', rightTextX, pageY + 31);
+  X.fillStyle = ink; X.font = `${mood >= 2 ? 'bold ' : ''}27px ${HAND}`; X.fillText(c.n, rightTextX, pageY + 68);
+  if (mood >= 2) { // زیرخط با خودکار قرمز، تند و کج
+    X.save(); X.strokeStyle = 'rgba(150,20,22,0.8)'; X.lineWidth = 1.6; X.beginPath();
+    let sx = rightTextX; X.moveTo(sx, pageY + 76);
+    for (let i = 0; i < 9; i++) { sx -= 9 + rnd() * 6; X.lineTo(sx, pageY + 74 + (i % 2) * 5 + rnd() * 3); }
+    X.stroke(); X.restore();
+  }
 
-  X.direction = 'rtl';
-  X.textAlign = 'right';
-
-  X.fillStyle = mood >= 2
-    ? 'rgba(90,35,25,0.72)'
-    : 'rgba(60,45,30,0.62)';
-
-  X.font = `14px ${HAND}`;
-  X.fillText('یادداشت شخصی', rightTextX, pageY + 31);
-
-  X.fillStyle = ink;
-  X.font = `${mood >= 2 ? 'bold ' : ''}27px ${HAND}`;
-  X.fillText(c.n, rightTextX, pageY + 68);
-
-  X.restore();
-
-  // رتبه به شکل دست‌نویس؛ رتبه‌ی قبلی واقعاً خط می‌خورد.
-  // مقدمه رتبه ندارد، پس برایش رتبه‌ی ساختگی نمایش نمی‌دهیم.
   if (c.r) {
-    X.save();
-
-    X.direction = 'ltr';
-    X.textAlign = 'left';
-
-    X.fillStyle = mood >= 2
-      ? 'rgba(105,25,22,0.84)'
-      : 'rgba(75,48,29,0.78)';
-
+    X.save(); X.direction = 'ltr'; X.textAlign = 'left';
+    X.fillStyle = mood >= 2 ? 'rgba(105,25,22,0.9)' : 'rgba(75,48,29,0.85)';
     X.font = `italic ${mood >= 2 ? 18 : 16}px ${ENGLISH_HAND}`;
-
-    const rankY = pageY + 91;
-
-    X.fillText('Danger: ' + c.r, rightX + 22, rankY);
-
-    if (c.old) {
-      const oldX = rightX + 140;
-
-      X.font = `italic 14px ${ENGLISH_HAND}`;
-      X.fillStyle = 'rgba(75,48,29,0.65)';
-      X.fillText(c.old, oldX, rankY - 1);
-
-      X.strokeStyle = mood >= 2
-        ? 'rgba(125,20,20,0.9)'
-        : 'rgba(110,45,30,0.8)';
-
-      X.lineWidth = mood >= 2 ? 2 : 1.4;
-
-      X.beginPath();
-      X.moveTo(oldX - 2, rankY - 8);
-      X.lineTo(oldX + 22, rankY + 1);
-      X.stroke();
+    const ry = pageY + 91; X.fillText('Danger: ' + c.r, rightX + 22, ry);
+    if (mood >= 3) { // دور رتبه با قرمز دایره کشیده
+      X.strokeStyle = 'rgba(140,18,20,0.75)'; X.lineWidth = 1.8; X.beginPath();
+      X.ellipse(rightX + 100, ry - 6, 46, 15, -0.06, 0.4, TAU + 0.7); X.stroke();
     }
-
+    if (c.old) {
+      const ox = rightX + 140;
+      X.font = `italic 14px ${ENGLISH_HAND}`; X.fillStyle = 'rgba(75,48,29,0.7)'; X.fillText(c.old, ox, ry - 1);
+      X.strokeStyle = mood >= 2 ? 'rgba(125,20,20,0.9)' : 'rgba(110,45,30,0.8)'; X.lineWidth = mood >= 2 ? 2 : 1.4;
+      X.beginPath(); X.moveTo(ox - 2, ry - 8); X.lineTo(ox + 22, ry + 1); X.stroke();
+    }
     X.restore();
   }
 
-  // یادداشت دوم و سوم
-  if (notes[1]) {
-    noteStyle(
-      notes[1],
-      rightTextX - 2,
-      pageY + pageH * 0.47,
-      pageW * 0.70,
-      mood >= 2 ? 0.022 : -0.006,
-      mood >= 2 ? 17 : 16
-    );
+  // یادداشت‌های فارسی: چیدمان خودکار، با هاله‌ی نرم کاغذ (نه کادر)
+  const notes = c.t || [];
+  const fs = notes.length > 2 || notes.join('').length > 330 ? 15 : 16;
+  const lineH = f => f + 7;
+  const block = (text, x, y, maxW, tilt, f) => {
+    X.save(); X.translate(x, y); X.rotate(tilt);
+    X.direction = 'rtl'; X.textAlign = 'right'; X.textBaseline = 'alphabetic';
+    X.font = `${mood >= 2 ? 'bold ' : ''}${f}px ${HAND}`;
+    let n = 1, line = '';
+    for (const wd of text.split(' ')) { const nx = line ? line + ' ' + wd : wd; if (line && X.measureText(nx).width > maxW) { n++; line = wd; } else line = nx; }
+    const hh = n * lineH(f);
+    const paper = mood >= 3 ? '218,194,156' : mood >= 2 ? '230,210,176' : '240,226,196';
+    X.save(); X.translate(-maxW / 2, hh / 2 - f * 0.6); X.scale(maxW / 2 + 16, hh / 2 + 10);
+    const g = X.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, `rgba(${paper},0.86)`); g.addColorStop(0.7, `rgba(${paper},0.6)`); g.addColorStop(1, `rgba(${paper},0)`);
+    X.fillStyle = g; X.beginPath(); X.arc(0, 0, 1, 0, TAU); X.fill(); X.restore();
+    X.fillStyle = ink; notebookText(text, 0, 0, maxW, lineH(f));
+    X.restore();
+    return hh + 10;
+  };
+  if (k === 'preface') {
+    block(notes[0] || '', leftTextX, pageY + 70, pageW - 50, 0.006, 17);
+    block(notes[1] || '', rightTextX, pageY + 112, pageW - 50, -0.006, 17);
+  } else if (notes.length) {
+    block(notes[0], leftTextX - 3, pageY + pageH - 64 - (notes[0].length > 140 ? 24 : 0), pageW * 0.78, mood >= 2 ? -0.02 : 0.006, fs);
+    let yy = pageY + 130;
+    notes.slice(1).forEach((t, i) => { yy += block(t, rightTextX - 2, yy, pageW * 0.64, (mood >= 2 ? 0.015 : -0.005) * (i % 2 ? -1 : 1), fs) + 4; });
   }
-
-  if (notes[2]) {
-    noteStyle(
-      notes[2],
-      rightTextX - 3,
-      pageY + pageH * 0.77,
-      pageW * 0.70,
-      mood >= 3 ? -0.045 : 0.014,
-      mood >= 3 ? 17 : 16
-    );
-  }
-
-  // یادداشت پایانی ققنوس
   if (c.note) {
-    X.save();
-
-    X.translate(rightTextX - 8, pageY + pageH - 19);
-    X.rotate(-0.045);
-
-    X.direction = 'rtl';
-    X.textAlign = 'right';
-
-    X.fillStyle = red;
-    X.font = `bold 17px ${HAND}`;
-    X.fillText(c.note, 0, 0);
-
-    X.restore();
+    X.save(); X.translate(rightTextX - 6, pageY + pageH - 16); X.rotate(-0.04);
+    X.direction = 'rtl'; X.textAlign = 'right'; X.fillStyle = red; X.font = `bold 16px ${HAND}`;
+    X.fillText(c.note, 0, 0); X.restore();
   }
 
-  // در فصل‌های پایانی لکه‌ها و خط‌خوردگی‌ها بیشتر می‌شوند.
-  if (mood >= 2) {
-    X.save();
-
-    X.strokeStyle = mood >= 3
-      ? 'rgba(110,18,18,0.62)'
-      : 'rgba(110,35,27,0.42)';
-
-    X.lineWidth = mood >= 3 ? 2.2 : 1.4;
-
-    X.beginPath();
-
-    X.moveTo(rightX + 24, pageY + pageH * 0.39);
-    X.lineTo(rightX + 110, pageY + pageH * 0.37);
-
-    X.moveTo(leftX + pageW * 0.58, pageY + pageH * 0.16);
-    X.lineTo(leftX + pageW * 0.82, pageY + pageH * 0.18);
-
-    X.stroke();
-    X.restore();
+  // خون: فصل ۱ هیچ؛ فصل ۲ فقط عکس پس‌زمینه؛ فصل ۳ علاوه بر عکس، با پیشرفت بیشتر می‌شود
+  if (mood >= 3) {
+    const n = mood - 2; // ۱ تا ۳
+    const edge = [[0.10, 0.88], [0.90, 0.10], [0.52, 0.93], [0.93, 0.62], [0.06, 0.45]];
+    for (let i = 0; i < n + 1; i++) {
+      const e = edge[Math.floor(rnd() * edge.length)];
+      bloodSplat(leftX + e[0] * (pageW * 2 + 10), pageY + e[1] * pageH, 9 + rnd() * 9 * n, rnd, rnd() < 0.6);
+    }
+    if (mood >= 4) fingerSmear(rightX + pageW * 0.7 + rnd() * 20, pageY + pageH * 0.84, 36 + rnd() * 20, 1.2 + rnd() * 0.5, rnd);
   }
 
-  // راهنمای ورق زدن بیرون از خود دفتر
-  X.textAlign = 'center';
-  X.font = '13px Vazirmatn';
-
+  X.direction = 'rtl'; X.textAlign = 'center'; X.font = '13px Vazirmatn';
   X.fillStyle = `rgba(255,255,255,${cardT < 30 ? 0.18 : 0.48 + 0.22 * Math.sin(anim * 0.1)})`;
-
-  X.fillText(
-    'برای ورق زدن لمس کن' +
-    (cardQueue.length > 1 ? ' · ' + fa(cardQueue.length - 1) + ' صفحه دیگر' : ''),
-    W / 2,
-    H - 17
-  );
-
+  X.fillText('برای ورق زدن لمس کن' + (cardQueue.length > 1 ? ' · ' + fa(cardQueue.length - 1) + ' صفحه دیگر' : ''), W / 2, H - 14);
   X.restore();
 }
 
