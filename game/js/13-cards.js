@@ -281,11 +281,20 @@ function cardPortrait(k, cx, gy) {
 function makeCharcoal(k) {
   // کیفیت متوسط کافی است (نقاشی ذغالی نرم است) و ساخت را روی گوشی چند برابر سریع‌تر می‌کند.
   const SC = Math.min(DPR, 2), BW = 260, BH = 280, pw = Math.round(BW * SC), ph = Math.round(BH * SC);
-  X.save(); X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, CV.width, CV.height);
-  X.setTransform(SC, 0, 0, SC, 0, 0);
-  cardPortrait(k, BW / 2, BH - 30);
-  X.restore();
-  const d = X.getImageData(0, 0, pw, ph).data, out = new ImageData(pw, ph), o = out.data, n = pw * ph;
+  const grab = () => {
+    X.save(); X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, CV.width, CV.height);
+    X.setTransform(SC, 0, 0, SC, 0, 0);
+    cardPortrait(k, BW / 2, BH - 30);
+    X.restore();
+    return X.getImageData(0, 0, pw, ph).data;
+  };
+  let d;
+  try { d = grab(); }
+  catch (err) { // بوم از قبل «آلوده» شده (عکس دفتر از منبع دیگر): بازنشانی بوم آن را پاک می‌کند
+    CV.width = CV.width; X.direction = 'rtl';
+    d = grab();
+  }
+  const out = new ImageData(pw, ph), o = out.data, n = pw * ph;
   const lum = new Float32Array(n); // تیرگی هر نقطه، یک بار محاسبه می‌شود
   for (let i = 0, j = 0; i < n; i++, j += 4) {
     const a = d[j + 3] / 255;
@@ -358,7 +367,16 @@ function drawCharcoalMystery(x, y, w, h, mood) {
 // ---------- پس‌زمینه‌ی نوشته‌های انگلیسی ----------
 // کم‌رنگ، مرتب و داخل صفحه؛ دور طرح‌ها خالی می‌شود.
 // ---------- پس‌زمینه‌ی دفتر: سه عکس برای سه فصل ----------
-const NB_IMG = [1, 2, 3].map(i => { const im = new Image(); im.src = 'assets/notebook-' + i + '.png'; return im; });
+// عکس را با crossOrigin می‌گیریم تا بوم «آلوده» نشود (وگرنه getImageData خطا می‌دهد)؛
+// اگر سرور اجازه نداد، بدون آن دوباره می‌گیریم و بعداً بوم را بازنشانی می‌کنیم.
+function loadNbImage(i) {
+  const im = new Image(), url = 'assets/notebook-' + i + '.png';
+  im.crossOrigin = 'anonymous';
+  im.onerror = () => { if (im.crossOrigin) { im.onerror = null; im.crossOrigin = null; im.removeAttribute('crossorigin'); im.src = url + '?r=1'; } };
+  im.src = url;
+  return im;
+}
+const NB_IMG = [1, 2, 3].map(loadNbImage);
 function nbImage(mood) {
   const im = NB_IMG[mood >= 3 ? 2 : mood >= 2 ? 1 : 0];
   return im.complete && im.naturalWidth ? im : null;
