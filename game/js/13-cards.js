@@ -270,8 +270,8 @@ function cardPortrait(k, cx, gy) {
     X.scale(bird ? 3.4 : big ? 2 : 4, bird ? 3.4 : big ? 2 : 4);
     const w = big ? 44 : bird ? 28 : 22, h = big ? 60 : bird ? 20 : 30;
     drawEnemyRaw({x:-w / 2, y:bird ? -38 : -h, f:1, state:'patrol', st:0, walkT:0, flash:0, hp:big ? 0 : 1, maxHp:1, shieldHits:0,
-      human:k === 'human', shield:k === 'shield', fly:bird, kian:big, boss:big,
-      slower:k === 'slower' || k === 'hunter', shoots:k === 'slower' || k === 'hunter'});
+      human:k === 'human', shield:k === 'shield', fly:bird, kian:big, boss:big, phantom:k === 'phantom',
+      lunger:k === 'lunger' || k === 'hunter', slower:k === 'slower' || k === 'hunter', shoots:k === 'slower' || k === 'hunter'});
   }
   X.restore();
   camX = oldCam; kills = oldKills;
@@ -326,7 +326,7 @@ function makeCharcoal(k) {
 const CROPS = {
   full:   [0.00, 0.00, 1.00, 1.00],
   head:   [0.18, 0.02, 0.64, 0.50],
-  detail: [0.10, 0.38, 0.80, 0.55]
+  detail: [0.05, 0.24, 0.90, 0.42]
 };
 const CROP_OVERRIDE = { // دشمن‌هایی که شکل انسانی ندارند: قاب‌های مرکزی
   phoenix: {head:[0.15, 0.10, 0.70, 0.75], detail:[0.25, 0.25, 0.50, 0.55]},
@@ -506,7 +506,12 @@ function drawNotebookSpread(mood) {
   const rnd = seeded(k + 'layout');
 
   // ساخت طرح از روی بوم اصلی است، پس باید پیش از رسم دفتر انجام شود
-  if (PORTRAIT_KEYS.has(k) && !sketchCache[k]) sketchCache[k] = makeCharcoal(k);
+  // طرح را از روی اسپریت واقعی می‌سازیم؛ اگر اطلس هنوز نیامده، موقتاً ساخته و بعداً دوباره ساخته می‌شود
+  if (PORTRAIT_KEYS.has(k) && sketchCache[k] && sketchCache[k].temp && EnemySprites.readyFor(k)) delete sketchCache[k];
+  if (PORTRAIT_KEYS.has(k) && !sketchCache[k]) {
+    sketchCache[k] = makeCharcoal(k);
+    if (!EnemySprites.readyFor(k)) sketchCache[k].temp = true;
+  }
 
   X.save();
   X.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -652,6 +657,8 @@ function cardFail(err) {
 
 let snapKey = '', snapCanvas = null;
 function cardReady(mood) { // فونت و عکس‌ها آماده‌اند؟ (تا آماده نشده‌اند، عکس فوری نمی‌گیریم)
+  const sk = sketchCache[cardQueue[0]];
+  if (sk && sk.temp) return false;
   const fontOk = !document.fonts || !document.fonts.check || document.fonts.check("16px 'Aref Ruqaa'", 'ا');
   return fontOk && !!nbImage(mood);
 }

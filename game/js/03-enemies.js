@@ -435,7 +435,7 @@ function drawEnemy(e) {
     if (e.state === 'windup' || e.state === 'attack') pa = Math.max(pa, 0.9);
     if (e.flash > 0) pa = Math.max(pa, 0.9);
     fa_ *= pa;
-    if (e.state !== 'blinkOut') {
+    if (e.state !== 'blinkOut' && !(typeof EnemySprites !== 'undefined' && EnemySprites.active(e))) {
       const ex1 = e.x + 11 + e.f * (7.9 - 11), ex2 = e.x + 11 + e.f * (14.1 - 11);
       X.save(); X.globalCompositeOperation = 'lighter';
       X.fillStyle = `rgba(255,70,50,${0.6 + 0.35 * Math.sin(anim * 0.2)})`;
@@ -898,6 +898,7 @@ function drawKianEnemy(e) {
 }
 
 function drawEnemyRaw(e) {
+  if (typeof EnemySprites !== 'undefined' && EnemySprites.draw(e)) return;
   if (e.dog) { drawDogEnemy(e); return; }
   if (e.fly) { drawBird(e); return; }
   if (e.khand) { drawKhand(e); return; }
