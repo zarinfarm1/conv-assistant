@@ -44,8 +44,9 @@ const EnemySprites = (() => {
     if (st === 'dead' || st === 'dying') return DEAD[t];
     if (st === 'ko') return KO[t];
     const flashing = e.flash > 0;
-    const stride = Math.floor((e.walkT || 0) / 1.6) % 2;
-    const walk = stride ? 'A3' : 'A2', run = stride ? 'A5' : 'A4';
+    // چهار فاز: گام اول، گام دوم، و همان دو فاز با پای مقابل (نیمهٔ پایین بدن آینه می‌شود)
+    const wk = Math.floor((e.walkT || 0) / 1.15) % 4, rn = Math.floor((e.walkT || 0) / 0.95) % 4;
+    const walk = ['A2', 'A3', 'A2m', 'A3m'][wk], run = ['A4', 'A5', 'A4m', 'A5m'][rn];
     if (t === 'bird') {
       if (flashing) return 'A6';
       if (st === 'alert') return 'B1';
@@ -85,12 +86,32 @@ const EnemySprites = (() => {
     return 'A1';
   }
 
+  // خط جدا کردن بالاتنه و پا (کسری از ارتفاع ایستاده، از کف پا)
+  const SPLIT = {agent:0.45, human:0.40, slower:0.45, shield:0.34, phantom:0.30, lunger:0.28, hunter:0.28, kian:0.30};
+  // ستون‌هایی که آینه می‌شوند (نسبت به لنگر): برای سپردار فقط پاها، نه سپر
+  const COLS = {shield:[-90, 30]};
+  function blit(img, fr, mirror, t) {
+    const [sx, sy, w, h, ax, ay, , , hp] = fr, hip = hp == null ? ax : hp; // محور آینه: وسط لگن، نه کف پا
+    if (!mirror || !SPLIT[t]) { X.drawImage(img, sx, sy, w, h, -ax, -ay, w, h); return; }
+    const sh = Math.max(1, Math.min(h - 1, Math.round(ay - SPLIT[t] * 200)));            // ارتفاع بخش بالا
+    X.drawImage(img, sx, sy, w, sh, -ax, -ay, w, sh);                                       // بالاتنه
+    const c = COLS[t], x0 = c ? Math.max(0, Math.round(ax + c[0])) : 0, x1 = c ? Math.min(w, Math.round(ax + c[1])) : w;
+    if (x0 > 0) X.drawImage(img, sx, sy + sh, x0, h - sh, -ax, sh - ay, x0, h - sh);       // بخش بدون آینه (چپ)
+    if (x1 < w) X.drawImage(img, sx + x1, sy + sh, w - x1, h - sh, x1 - ax, sh - ay, w - x1, h - sh); // (راست)
+    if (x1 > x0) {                                                                          // پاها: آینه نسبت به لنگر
+      X.save(); X.scale(-1, 1);
+      X.drawImage(img, sx + x0, sy + sh, x1 - x0, h - sh, ax - 2 * hip + x0, sh - ay, x1 - x0, h - sh);
+      X.restore();
+    }
+  }
   function draw(e) {
     const t = typeOf(e);
     if (!t || !ATLAS_OK(t)) return false;
     const a = atl[t], man = ENEMY_ATLAS[t], H = GH[t], sg = H / man.stand;
     const dead = e.state === 'dead' || e.state === 'ko' || e.state === 'dying', down = dead;
-    const name = pick(e, t), fr = man.frames[name] || man.frames.A1;
+    let name = pick(e, t), mir = false;
+    if (name.endsWith('m')) { mir = true; name = name.slice(0, -1); }
+    const fr = man.frames[name] || man.frames.A1;
     const [sx, sy, w, h, ax, ay, hx, hy] = fr;
     let fx, fy;
     if (t === 'bird') { fx = eCx(e); fy = e.y + 10; if (fx < camX - 100 || fx > camX + W + 100) return true; }
@@ -104,12 +125,13 @@ const EnemySprites = (() => {
     else if (!down && t === 'bird') { const k = clamp(1 - (GROUND - fy) / 240, 0.25, 1); X.fillStyle = `rgba(0,0,0,${0.32 * k})`; X.beginPath(); X.ellipse(fx, GROUND + 1, 13 * k, 3 * k, 0, 0, TAU); X.fill(); }
     const flashW = e.flash > 0 && e.flash % 4 < 2;
     X.save();
-    X.translate(fx, fy);
+    const walking = t !== 'bird' && /^A[2-5]$/.test(name); // پرش کوچک موقع راه رفتن و دویدن
+    X.translate(fx, fy - (walking ? Math.abs(Math.sin((e.walkT || 0) * 1.9)) * 1.3 : 0));
     if (t === 'slower' && e.state === 'dead') X.rotate(-(e.f || 1) * 1.45); // این اطلس فریم «افتاده» ندارد: همان فریم نشسته، خوابانده می‌شود
     X.scale((e.f || 1) * sg, sg);
-    X.drawImage(flashW ? tinted(t, '#fff') : a.im, sx, sy, w, h, -ax, -ay, w, h);
+    blit(flashW ? tinted(t, '#fff') : a.im, fr, mir, t);
     const rage = Math.min(0.4, (typeof kills === 'number' ? kills : 0) * 0.04);
-    if (rage > 0.05 && !flashW && !down) { X.globalAlpha *= rage * 0.9; X.drawImage(tinted(t, '#c83220'), sx, sy, w, h, -ax, -ay, w, h); }
+    if (rage > 0.05 && !flashW && !down) { X.globalAlpha *= rage * 0.9; blit(tinted(t, '#c83220'), fr, mir, t); }
     X.restore();
     // سایه: چشم‌های سرخ همیشه پیداست (راهنمای بازیکن)
     if (t === 'phantom' && !down && e.state !== 'blinkOut') {
